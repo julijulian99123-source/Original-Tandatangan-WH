@@ -1,0 +1,8 @@
+{
+  "appId": "com.wh.originaltandatangan",
+  "appName": "Original Tandatangan WH",
+  "webDir": "www",
+  "server": {
+    "androidScheme": "https"
+  }
+}
