@@ -1,12 +1,13 @@
-/* === TAMBAHAN 1-10 SCRIPT === */
+/* === TAMBAHAN 1-10 SCRIPT (PATCH) === */
 (function patchV16Features() {
   const SYNC_CHANNEL = 'wh_superadmin_user_sync_v16';
   const SYNC_STORAGE_KEY = 'wh_superadmin_sync_payload_v16';
-  let lockedContextFile = null; // TAMBAHAN 1 & 5: file terkunci saat buka Menu Lengkap dari popup/atas
-  let popupTargetFile = null;
-  let viewOnlyMode = false;
+  const ADMIN_WA_URL = 'https://wa.me/6285693372733?text=' + encodeURIComponent('Halo Admin');
 
-  // TAMBAHAN 9: Vibrasi aman
+  let lockedContextFile = null; // File terkunci untuk "Lebih" atas & "Menu Lengkap" dari popup Editor
+  let menuScopeMode = 'new_picker'; // 'active_file' | 'new_picker'
+  let popupTargetFile = null;
+
   function vibe(pattern) {
     try {
       if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') {
@@ -15,19 +16,76 @@
     } catch (_) {}
   }
 
-  // TAMBAHAN 8: Ripple & getar halus di semua tombol
+  function injectPatchStyles() {
+    if ($('patchV16Style')) return;
+    const st = document.createElement('style');
+    st.id = 'patchV16Style';
+    st.textContent = `
+      button, .doc-card, .tool-card, .user-card, .save-option-card, .nav-item {
+        position: relative;
+        overflow: hidden;
+        transition: transform 150ms ease, filter 150ms ease, background-color 150ms ease, opacity 150ms ease;
+      }
+      button:active, .doc-card:active, .tool-card:active, .user-card:active, .save-option-card:active, .nav-item:active {
+        transform: scale(0.97);
+        filter: brightness(0.94);
+      }
+      .ripple-wave {
+        position: absolute;
+        border-radius: 50%;
+        background: rgba(37, 99, 235, 0.22);
+        transform: scale(0);
+        animation: patchRipple 450ms ease-out forwards;
+        pointer-events: none;
+      }
+      @keyframes patchRipple {
+        to { transform: scale(2.6); opacity: 0; }
+      }
+      .sheet.open .sheet-panel, .modal.open .modal-card, .screen.active {
+        animation: patchSlideUpFade 200ms ease-out;
+      }
+      @keyframes patchSlideUpFade {
+        from { opacity: 0; transform: translateY(10px); }
+        to { opacity: 1; transform: translateY(0); }
+      }
+      .patch-closing {
+        opacity: 0 !important;
+        transform: translateY(10px) !important;
+        transition: opacity 150ms ease, transform 150ms ease !important;
+      }
+      .login-card.shake {
+        animation: patchShake 320ms ease;
+      }
+      @keyframes patchShake {
+        0%, 100% { transform: translateX(0); }
+        25% { transform: translateX(-7px); }
+        75% { transform: translateX(7px); }
+      }
+      .tool-card.is-locked-sync, button.is-locked-sync, .menu-item.is-locked-sync {
+        filter: grayscale(100%) !important;
+        opacity: 0.45 !important;
+        pointer-events: none !important;
+        cursor: not-allowed !important;
+      }
+    `;
+    document.head.appendChild(st);
+  }
+  injectPatchStyles();
+
+  // TAMBAHAN 8 & 9: Efek klik ripple + getar halus
   document.addEventListener('pointerdown', (e) => {
-    const target = e.target.closest('button, .doc-card, .tool-card, .user-card, .save-option-card');
+    const target = e.target.closest('button, .doc-card, .tool-card, .user-card, .save-option-card, .nav-item');
     if (!target) return;
+
     const rect = target.getBoundingClientRect();
     const wave = document.createElement('span');
     wave.className = 'ripple-wave';
-    const size = Math.max(rect.width, rect.height);
+    const size = Math.max(rect.width, rect.height, 36);
     wave.style.width = wave.style.height = size + 'px';
     wave.style.left = (e.clientX - rect.left - size / 2) + 'px';
     wave.style.top = (e.clientY - rect.top - size / 2) + 'px';
     target.appendChild(wave);
-    setTimeout(() => wave.remove(), 450);
+    setTimeout(() => wave.remove(), 460);
 
     if (target.id === 'btnExitSave' || target.id === 'btnExitNoSave' || target.id === 'btnExitCancel') {
       vibe(50);
@@ -36,52 +94,43 @@
     }
   }, { passive: true });
 
-  // TAMBAHAN 6: Ubah label tombol Info Aplikasi (ItsRe) -> Tentang Aplikasi
-  document.querySelectorAll('[data-open-info]').forEach(btn => {
-    if (btn.textContent.includes('Info Aplikasi')) btn.textContent = 'Tentang Aplikasi';
+  // TAMBAHAN 6: Ubah label tombol "Info Aplikasi (ItsRe)" -> "Tentang Aplikasi"
+  document.querySelectorAll('button, a, .nav-item, .menu-item').forEach((el) => {
+    if (el.hasAttribute('data-open-info') || (el.textContent && el.textContent.includes('Info Aplikasi'))) {
+      el.textContent = 'Tentang Aplikasi';
+    }
   });
 
-  // TAMBAHAN 7: Isi Kontak Superadmin + QR Donasi di #sheetInfo
-  const infoBox = document.querySelector('#sheetInfo .info-box');
-  if (infoBox && !$('aboutExtraBlock')) {
-    const extra = document.createElement('div');
-    extra.id = 'aboutExtraBlock';
-    extra.className = 'about-extra-section';
-    extra.innerHTML = `
-      <button type="button" class="btn-wa-contact" id="btnContactAdminInfo">Kontak Superadmin</button>
-      <div style="margin-top:16px;font-weight:800;font-size:15px;">Scan QR untuk Donasi</div>
-      <img id="qrThumbImg" class="qr-donate-img" alt="QR Donasi DANA" />
-    `;
-    infoBox.parentElement.appendChild(extra);
+  // TAMBAHAN 7: Halaman "Tentang Aplikasi" TANPA QRIS + hanya tombol Kontak Superadmin
+  const sheetInfo = $('sheetInfo');
+  if (sheetInfo) {
+    ['qrFullscreenModal', 'btnDownloadQr', 'qrThumbImg', 'qrFullImg'].forEach((id) => {
+      const node = $(id);
+      if (node) node.remove();
+    });
+    sheetInfo.querySelectorAll('img, [id*="qr" i], [class*="qr" i]').forEach((el) => {
+      if (el.id !== 'btnContactAdminInfo') el.remove();
+    });
+    sheetInfo.querySelectorAll('*').forEach((el) => {
+      if (el.children.length === 0 && /scan qr|donasi|unduh qr/i.test(el.textContent || '')) {
+        el.remove();
+      }
+    });
 
-    // Generate placeholder QR canvas data URL jika aset lokal belum tersedia
-    const qrc = document.createElement('canvas'); qrc.width = 400; qrc.height = 400;
-    const qctx = qrc.getContext('2d');
-    qctx.fillStyle = '#FFFFFF'; qctx.fillRect(0, 0, 400, 400);
-    qctx.fillStyle = '#0F172A'; qctx.font = 'bold 20px sans-serif'; qctx.textAlign = 'center';
-    qctx.fillText('QRIS / DANA - ItsRe', 200, 205);
-    const qrDataUrl = qrc.toDataURL('image/png');
-    $('qrThumbImg').src = qrDataUrl;
-    $('qrFullImg').src = qrDataUrl;
-
-    $('btnContactAdminInfo').addEventListener('click', () => {
-      window.open(`https://wa.me/${WA_PHONE}?text=${encodeURIComponent('Halo Admin')}`, '_blank');
-    });
-    $('qrThumbImg').addEventListener('click', () => $('qrFullscreenModal').classList.add('open'));
-    $('btnCloseQrFull').addEventListener('click', () => $('qrFullscreenModal').classList.remove('open'));
-    $('qrFullscreenModal').addEventListener('click', (e) => {
-      if (e.target === $('qrFullscreenModal')) $('qrFullscreenModal').classList.remove('open');
-    });
-    $('btnDownloadQr').addEventListener('click', () => {
-      const a = document.createElement('a');
-      a.href = $('qrFullImg').src;
-      a.download = 'QRIS-Donasi.png';
-      a.click();
-      showToast('QRIS-Donasi.png diunduh');
-    });
+    const infoBox = sheetInfo.querySelector('.info-box');
+    if (infoBox && !$('aboutExtraBlock')) {
+      const extra = document.createElement('div');
+      extra.id = 'aboutExtraBlock';
+      extra.className = 'about-extra-section';
+      extra.innerHTML = `<button type="button" class="btn-wa-contact" id="btnContactAdminInfo">Kontak Superadmin</button>`;
+      infoBox.parentElement.appendChild(extra);
+      $('btnContactAdminInfo').addEventListener('click', () => {
+        window.open(ADMIN_WA_URL, '_blank', 'noopener,noreferrer');
+      });
+    }
   }
 
-  // TAMBAHAN 1: Ganti nama Tab 3 menjadi "Menu Lengkap" & judul "Semua Menu / Menu Lengkap"
+  // TAMBAHAN 1: Bedakan "Lebih" atas vs "Menu Lengkap" bawah
   const tab3Nav = document.querySelector('.bottom-nav .nav-item[data-tab="tabMore"] span:last-child');
   if (tab3Nav) tab3Nav.textContent = 'Menu Lengkap';
   const moreTitle = document.querySelector('#tabMore .more-head-title');
@@ -89,48 +138,134 @@
   const sheetMoreTitle = document.querySelector('#sheetMore .sheet-title');
   if (sheetMoreTitle) sheetMoreTitle.textContent = 'Semua Menu / Menu Lengkap';
 
-  // TAMBAHAN 1 & 2: Sinkron kunci fitur & perilaku menu "Lebih" atas vs "Menu Lengkap" bawah
-  let menuScopeMode = 'new_picker'; // 'active_file' | 'new_picker'
-  $('btnEditorMore').addEventListener('click', () => {
-    menuScopeMode = 'active_file';
-    lockedContextFile = currentFileName;
-    renderMoreTab();
-    openSheet('sheetMore');
-  }, true);
+  // TAMBAHAN 2 & 10: Sinkronisasi kunci fitur ke "Lebih" atas & "Menu Lengkap" bawah
+  function getActiveUserFeatureMap() {
+    try {
+      const currentUser = (typeof getCurrentUser === 'function') ? getCurrentUser() : null;
+      if (!currentUser) return null;
+      const users = (typeof getUsers === 'function') ? getUsers() : [];
+      const found = users.find((u) =>
+        (currentUser.username && u.username === currentUser.username) ||
+        (currentUser.id && u.id === currentUser.id)
+      ) || currentUser;
+      return found && typeof found.permissions === 'object' ? found.permissions : null;
+    } catch (_) {
+      return null;
+    }
+  }
 
-  document.querySelector('.bottom-nav .nav-item[data-tab="tabMore"]').addEventListener('click', () => {
-    menuScopeMode = 'new_picker';
-    lockedContextFile = null;
-  }, true);
+  function syncFeatureLocksAcrossMenus() {
+    const perms = getActiveUserFeatureMap();
+    const targets = document.querySelectorAll('#sheetMore [data-tool], #tabMore [data-tool], #sheetMore [data-feature], #tabMore [data-feature]');
+    targets.forEach((el) => {
+      const key = el.getAttribute('data-tool') || el.getAttribute('data-feature');
+      const isOff = !!(perms && key && perms[key] === false);
+      el.classList.toggle('is-locked-sync', isOff);
+      el.setAttribute('aria-disabled', isOff ? 'true' : 'false');
+      if ('disabled' in el) el.disabled = isOff;
+    });
+  }
 
-  // Wrap handleTool18 agar Menu Lengkap bawah membuka file picker baru, sedangkan Lebih atas / popup pakai file terkunci
+  const origRenderMoreTab = window.renderMoreTab;
+  if (typeof origRenderMoreTab === 'function') {
+    window.renderMoreTab = function (...args) {
+      const res = origRenderMoreTab.apply(this, args);
+      syncFeatureLocksAcrossMenus();
+      return res;
+    };
+  }
+
+  const origOpenSheet = window.openSheet;
+  if (typeof origOpenSheet === 'function') {
+    window.openSheet = function (id, ...args) {
+      const res = origOpenSheet.apply(this, [id, ...args]);
+      if (id === 'sheetMore') syncFeatureLocksAcrossMenus();
+      return res;
+    };
+  }
+
+  const origCloseSheet = window.closeSheet;
+  if (typeof origCloseSheet === 'function') {
+    window.closeSheet = function (id, ...args) {
+      const el = $(id);
+      if (el) {
+        el.classList.add('patch-closing');
+        setTimeout(() => {
+          el.classList.remove('patch-closing');
+          origCloseSheet.apply(this, [id, ...args]);
+        }, 140);
+        return;
+      }
+      return origCloseSheet.apply(this, [id, ...args]);
+    };
+  }
+
+  if ($('btnEditorMore')) {
+    $('btnEditorMore').addEventListener('click', () => {
+      menuScopeMode = 'active_file';
+      lockedContextFile = currentFileName || lockedContextFile;
+      if (typeof renderMoreTab === 'function') renderMoreTab();
+      syncFeatureLocksAcrossMenus();
+      if (typeof openSheet === 'function') openSheet('sheetMore');
+    }, true);
+  }
+
+  const navMore = document.querySelector('.bottom-nav .nav-item[data-tab="tabMore"]');
+  if (navMore) {
+    navMore.addEventListener('click', () => {
+      menuScopeMode = 'new_picker';
+      lockedContextFile = null;
+      syncFeatureLocksAcrossMenus();
+    }, true);
+  }
+
   const origHandleTool18 = window.handleTool18;
   window.handleTool18 = async function (tid) {
-    if (menuScopeMode === 'active_file' && lockedContextFile && !currentPdfBytes) {
-      const bytes = await getPdfBlob(lockedContextFile);
-      if (bytes) { currentFileName = lockedContextFile; currentPdfBytes = bytes; }
-    }
-    if (menuScopeMode === 'new_picker' && !['recent_files', 'img_to_pdf', 'merge_pdf', 'html_to_pdf'].includes(tid)) {
-      window._pendingNewPickerTool = tid;
-      $('pdfFileInput').click();
+    const perms = getActiveUserFeatureMap();
+    if (perms && perms[tid] === false) {
+      if (typeof showToast === 'function') showToast('Fitur ini sedang dikunci oleh Superadmin');
       return;
     }
+
+    if (menuScopeMode === 'active_file') {
+      const targetName = lockedContextFile || currentFileName;
+      if (targetName && (!currentPdfBytes || currentFileName !== targetName)) {
+        const bytes = await getPdfBlob(targetName);
+        if (bytes) {
+          currentFileName = targetName;
+          currentPdfBytes = bytes;
+        }
+      }
+      if (typeof origHandleTool18 === 'function') return origHandleTool18(tid);
+    }
+
+    if (menuScopeMode === 'new_picker' && !['recent_files', 'img_to_pdf', 'merge_pdf', 'html_to_pdf'].includes(tid)) {
+      window._pendingNewPickerTool = tid;
+      if ($('pdfFileInput')) $('pdfFileInput').click();
+      return;
+    }
+
     if (typeof origHandleTool18 === 'function') return origHandleTool18(tid);
   };
 
   // TAMBAHAN 9: Login shake & vibrate
-  const origLoginClick = $('btnLogin').onclick;
-  $('btnLogin').addEventListener('click', () => {
-    setTimeout(() => {
-      if ($('loginError').classList.contains('show')) {
-        vibe(200);
-        const card = document.querySelector('.login-card');
-        if (card) { card.classList.remove('shake'); void card.offsetWidth; card.classList.add('shake'); }
-      } else if (localStorage.getItem(KEY_LOGGED_IN) === 'true') {
-        vibe([50, 50, 50]);
-      }
-    }, 30);
-  });
+  if ($('btnLogin')) {
+    $('btnLogin').addEventListener('click', () => {
+      setTimeout(() => {
+        if ($('loginError') && $('loginError').classList.contains('show')) {
+          vibe(200);
+          const card = document.querySelector('.login-card');
+          if (card) {
+            card.classList.remove('shake');
+            void card.offsetWidth;
+            card.classList.add('shake');
+          }
+        } else if (localStorage.getItem(KEY_LOGGED_IN) === 'true') {
+          vibe([50, 50, 50]);
+        }
+      }, 30);
+    });
+  }
 
   // TAMBAHAN 5: Popup 6 tombol saat klik file di Tab Editor
   document.addEventListener('click', async (e) => {
@@ -138,120 +273,188 @@
     if (!card || selectMode || e.target.dataset.shareName || e.target.type === 'checkbox') return;
     e.stopImmediatePropagation();
     popupTargetFile = decodeURIComponent(card.dataset.name);
-    $('fileActionTitle').textContent = popupTargetFile;
-    openSheet('sheetFileActions');
+    if ($('fileActionTitle')) $('fileActionTitle').textContent = popupTargetFile;
+    if (typeof openSheet === 'function') openSheet('sheetFileActions');
   }, true);
 
-  $('actFileView').addEventListener('click', async () => {
-    closeSheet('sheetFileActions');
-    const bytes = await getPdfBlob(popupTargetFile);
-    if (!bytes) return showToast('File tidak ditemukan');
-    viewOnlyMode = true;
-    await loadPdfIntoEditor(bytes, popupTargetFile);
-    document.querySelector('.editor-bottom').style.display = 'none';
-    showToast('Mode Buka (Lihat Saja)');
-  });
-  $('actFileEdit').addEventListener('click', async () => {
-    closeSheet('sheetFileActions');
-    const bytes = await getPdfBlob(popupTargetFile);
-    if (!bytes) return showToast('File tidak ditemukan');
-    viewOnlyMode = false;
-    document.querySelector('.editor-bottom').style.display = 'flex';
-    await loadPdfIntoEditor(bytes, popupTargetFile);
-  });
-  $('actFileDelete').addEventListener('click', () => {
-    closeSheet('sheetFileActions');
-    $('deleteConfirmMsg').textContent = `Hapus ${popupTargetFile} dari data? File yang sudah dihapus tidak bisa dikembalikan.`;
-    $('modalDeleteConfirm').classList.add('open');
-  });
-  $('btnCancelDeleteFile').addEventListener('click', () => $('modalDeleteConfirm').classList.remove('open'));
-  $('btnConfirmDeleteFile').addEventListener('click', async () => {
-    $('modalDeleteConfirm').classList.remove('open');
-    await deletePdfBlob(popupTargetFile);
-    saveMeta(loadMeta().filter(x => x.name !== popupTargetFile));
-    renderHistory();
-    showToast(`${popupTargetFile} dihapus`);
-  });
-  $('actFileRename').addEventListener('click', () => {
-    closeSheet('sheetFileActions');
-    $('renameFileInput').value = popupTargetFile;
-    $('modalRenameFile').classList.add('open');
-  });
-  $('btnCancelRenameFile').addEventListener('click', () => $('modalRenameFile').classList.remove('open'));
-  $('btnConfirmRenameFile').addEventListener('click', async () => {
-    const nextName = ensurePdfName($('renameFileInput').value);
-    const bytes = await getPdfBlob(popupTargetFile);
-    if (bytes) {
-      await savePdfBlob(nextName, bytes);
-      if (nextName !== popupTargetFile) await deletePdfBlob(popupTargetFile);
-    }
-    const list = loadMeta().map(item => item.name === popupTargetFile ? { ...item, name: nextName } : item);
-    saveMeta(list);
-    $('modalRenameFile').classList.remove('open');
-    renderHistory();
-    showToast('Nama file diperbarui');
-  });
-  $('actFileShare').addEventListener('click', async () => {
-    closeSheet('sheetFileActions');
-    await sharePdfFiles([{ name: popupTargetFile }]);
-  });
-  $('actFileMore').addEventListener('click', async () => {
-    closeSheet('sheetFileActions');
-    const bytes = await getPdfBlob(popupTargetFile);
-    if (bytes) { currentFileName = popupTargetFile; currentPdfBytes = bytes; }
-    lockedContextFile = popupTargetFile;
-    menuScopeMode = 'active_file';
-    renderMoreTab();
-    openSheet('sheetMore');
-  });
+  if ($('actFileView')) {
+    $('actFileView').addEventListener('click', async () => {
+      closeSheet('sheetFileActions');
+      const bytes = await getPdfBlob(popupTargetFile);
+      if (!bytes) return showToast('File tidak ditemukan');
+      await loadPdfIntoEditor(bytes, popupTargetFile);
+      const bottom = document.querySelector('.editor-bottom');
+      if (bottom) bottom.style.display = 'none';
+      showToast('Mode Buka (Lihat Saja)');
+    });
+  }
+  if ($('actFileEdit')) {
+    $('actFileEdit').addEventListener('click', async () => {
+      closeSheet('sheetFileActions');
+      const bytes = await getPdfBlob(popupTargetFile);
+      if (!bytes) return showToast('File tidak ditemukan');
+      const bottom = document.querySelector('.editor-bottom');
+      if (bottom) bottom.style.display = 'flex';
+      await loadPdfIntoEditor(bytes, popupTargetFile);
+    });
+  }
+  if ($('actFileDelete')) {
+    $('actFileDelete').addEventListener('click', () => {
+      closeSheet('sheetFileActions');
+      if ($('deleteConfirmMsg')) {
+        $('deleteConfirmMsg').textContent = `Hapus ${popupTargetFile} dari data? File yang sudah dihapus tidak bisa dikembalikan.`;
+      }
+      if ($('modalDeleteConfirm')) $('modalDeleteConfirm').classList.add('open');
+    });
+  }
+  if ($('btnCancelDeleteFile')) {
+    $('btnCancelDeleteFile').addEventListener('click', () => $('modalDeleteConfirm').classList.remove('open'));
+  }
+  if ($('btnConfirmDeleteFile')) {
+    $('btnConfirmDeleteFile').addEventListener('click', async () => {
+      $('modalDeleteConfirm').classList.remove('open');
+      await deletePdfBlob(popupTargetFile);
+      saveMeta(loadMeta().filter((x) => x.name !== popupTargetFile));
+      renderHistory();
+      showToast(`${popupTargetFile} dihapus`);
+    });
+  }
+  if ($('actFileRename')) {
+    $('actFileRename').addEventListener('click', () => {
+      closeSheet('sheetFileActions');
+      if ($('renameFileInput')) $('renameFileInput').value = popupTargetFile;
+      if ($('modalRenameFile')) $('modalRenameFile').classList.add('open');
+    });
+  }
+  if ($('btnCancelRenameFile')) {
+    $('btnCancelRenameFile').addEventListener('click', () => $('modalRenameFile').classList.remove('open'));
+  }
+  if ($('btnConfirmRenameFile')) {
+    $('btnConfirmRenameFile').addEventListener('click', async () => {
+      const nextName = ensurePdfName($('renameFileInput').value);
+      const bytes = await getPdfBlob(popupTargetFile);
+      if (bytes) {
+        await savePdfBlob(nextName, bytes);
+        if (nextName !== popupTargetFile) await deletePdfBlob(popupTargetFile);
+      }
+      const list = loadMeta().map((item) => (item.name === popupTargetFile ? { ...item, name: nextName } : item));
+      saveMeta(list);
+      $('modalRenameFile').classList.remove('open');
+      renderHistory();
+      showToast('Nama file diperbarui');
+    });
+  }
+  if ($('actFileShare')) {
+    $('actFileShare').addEventListener('click', async () => {
+      closeSheet('sheetFileActions');
+      await sharePdfFiles([{ name: popupTargetFile }]);
+    });
+  }
+  if ($('actFileMore')) {
+    $('actFileMore').addEventListener('click', async () => {
+      closeSheet('sheetFileActions');
+      const bytes = await getPdfBlob(popupTargetFile);
+      if (bytes) {
+        currentFileName = popupTargetFile;
+        currentPdfBytes = bytes;
+      }
+      lockedContextFile = popupTargetFile;
+      menuScopeMode = 'active_file';
+      if (typeof renderMoreTab === 'function') renderMoreTab();
+      syncFeatureLocksAcrossMenus();
+      if (typeof openSheet === 'function') openSheet('sheetMore');
+    });
+  }
 
-  // TAMBAHAN 3: Tombol Kembali HP (history state + popup 3 tombol)
+  // TAMBAHAN 3: Tombol Kembali HP (3 tombol di Tab Tanda Tangan)
   history.pushState({ whGuard: 1 }, '');
   window.addEventListener('popstate', () => {
     history.pushState({ whGuard: 1 }, '');
     const activeTab = document.querySelector('.tab-pane.active')?.id;
-    const isAppActive = $('screenApp').classList.contains('active');
-    if ($('screenEditor').classList.contains('active') || $('screenUserMgmt').classList.contains('active') || $('screenUserForm').classList.contains('active')) {
-      showScreen('screenApp'); showTab('tabSign'); return;
+    const isAppActive = $('screenApp')?.classList.contains('active');
+    if (
+      $('screenEditor')?.classList.contains('active') ||
+      $('screenUserMgmt')?.classList.contains('active') ||
+      $('screenUserForm')?.classList.contains('active')
+    ) {
+      showScreen('screenApp');
+      showTab('tabSign');
+      return;
     }
-    if (isAppActive && activeTab !== 'tabSign') {
-      showTab('tabSign'); return;
+    if (isAppActive && activeTab && activeTab !== 'tabSign') {
+      showTab('tabSign');
+      return;
     }
     vibe(100);
-    $('exitConfirmMsg').textContent = `PDF yang sedang dibuka: ${currentFileName || '-'}. Mau disimpan dulu?`;
-    $('modalExitConfirm').classList.add('open');
+    if ($('exitConfirmMsg')) {
+      $('exitConfirmMsg').textContent = `PDF yang sedang dibuka: ${currentFileName || '-'}. Mau disimpan dulu?`;
+    }
+    if ($('modalExitConfirm')) $('modalExitConfirm').classList.add('open');
   });
-  $('btnExitCancel').addEventListener('click', () => $('modalExitConfirm').classList.remove('open'));
-  $('btnExitNoSave').addEventListener('click', () => { $('modalExitConfirm').classList.remove('open'); window.close(); });
-  $('btnExitSave').addEventListener('click', async () => {
-    if (currentPdfBytes) await savePdfBlob(currentFileName, currentPdfBytes);
-    $('modalExitConfirm').classList.remove('open');
-    window.close();
-  });
+  if ($('btnExitCancel')) {
+    $('btnExitCancel').addEventListener('click', () => $('modalExitConfirm').classList.remove('open'));
+  }
+  if ($('btnExitNoSave')) {
+    $('btnExitNoSave').addEventListener('click', () => {
+      $('modalExitConfirm').classList.remove('open');
+      window.close();
+    });
+  }
+  if ($('btnExitSave')) {
+    $('btnExitSave').addEventListener('click', async () => {
+      if (currentPdfBytes && currentFileName) await savePdfBlob(currentFileName, currentPdfBytes);
+      $('modalExitConfirm').classList.remove('open');
+      window.close();
+    });
+  }
 
-  // TAMBAHAN 10: Sync setting user realtime di sesi lokal + fallback cache
+  // TAMBAHAN 10: Sync setting user otomatis saat buka aplikasi & realtime
+  function applyCachedSyncPayload() {
+    try {
+      const raw = localStorage.getItem(SYNC_STORAGE_KEY);
+      if (!raw) return;
+      const parsed = JSON.parse(raw);
+      if (parsed && Array.isArray(parsed.users) && typeof saveUsers === 'function') {
+        saveUsers(parsed.users);
+      }
+    } catch (_) {}
+  }
+  applyCachedSyncPayload();
+  syncFeatureLocksAcrossMenus();
+
   let syncChannel = null;
   try {
     syncChannel = new BroadcastChannel(SYNC_CHANNEL);
     syncChannel.onmessage = (ev) => {
       if (ev.data && Array.isArray(ev.data.users)) {
-        saveUsers(ev.data.users);
-        renderMoreTab();
+        if (typeof saveUsers === 'function') saveUsers(ev.data.users);
+        localStorage.setItem(SYNC_STORAGE_KEY, JSON.stringify({ updatedAt: Date.now(), users: ev.data.users }));
+        if (typeof renderMoreTab === 'function') renderMoreTab();
+        syncFeatureLocksAcrossMenus();
       }
     };
   } catch (_) {}
+
   window.addEventListener('storage', (e) => {
-    if (e.key === KEY_USERS || e.key === SYNC_STORAGE_KEY) renderMoreTab();
-  });
-  $('btnSaveUserForm').addEventListener('click', () => {
-    setTimeout(() => {
-      const latest = getUsers();
-      localStorage.setItem(SYNC_STORAGE_KEY, JSON.stringify({ updatedAt: Date.now(), users: latest }));
-      if (syncChannel) syncChannel.postMessage({ users: latest });
-    }, 30);
+    if (e.key === KEY_USERS || e.key === SYNC_STORAGE_KEY) {
+      applyCachedSyncPayload();
+      if (typeof renderMoreTab === 'function') renderMoreTab();
+      syncFeatureLocksAcrossMenus();
+    }
   });
 
-  // TAMBAHAN 4: Override convertPdfToDocx agar memakai Table layout + placeholder [LOGO], [TANDA TANGAN], [QR CODE]
+  if ($('btnSaveUserForm')) {
+    $('btnSaveUserForm').addEventListener('click', () => {
+      setTimeout(() => {
+        const latest = (typeof getUsers === 'function') ? getUsers() : [];
+        localStorage.setItem(SYNC_STORAGE_KEY, JSON.stringify({ updatedAt: Date.now(), users: latest }));
+        if (syncChannel) syncChannel.postMessage({ users: latest });
+        syncFeatureLocksAcrossMenus();
+      }, 30);
+    });
+  }
+
+  // TAMBAHAN 4: PDF to DOCX berbasis Table tetap + placeholder [LOGO], [TANDA TANGAN], [QR CODE]
   window.convertPdfToDocx = async function (pdfBytes) {
     const { Document, Packer, Paragraph, TextRun, Table, TableRow, TableCell, WidthType, BorderStyle } = window.docx;
     const pdf = await pdfjsLib.getDocument({ data: pdfBytes.slice() }).promise;
@@ -263,36 +466,53 @@
       const page = await pdf.getPage(p);
       const tc = await page.getTextContent();
       const linesMap = new Map();
-      (tc.items || []).forEach(it => {
+      (tc.items || []).forEach((it) => {
         if (!it.str || !it.str.trim()) return;
         const yKey = Math.round(it.transform[5] / 6);
         if (!linesMap.has(yKey)) linesMap.set(yKey, []);
-        linesMap.get(yKey).push({ x: it.transform[4], str: it.str, size: Math.hypot(it.transform[0], it.transform[1]) || 11 });
-      });
-      const sortedRows = [...linesMap.entries()].sort((a, b) => b[0] - a[0]).map(([, arr]) => {
-        arr.sort((a, b) => a.x - b.x);
-        const cells = [];
-        let prevX = null, buf = '';
-        arr.forEach(item => {
-          if (prevX !== null && item.x - prevX > 28) { cells.push(buf.trim()); buf = item.str; }
-          else { buf += (prevX !== null && item.x - prevX > 4 ? ' ' : '') + item.str; }
-          prevX = item.x + item.str.length * (item.size * 0.45);
+        linesMap.get(yKey).push({
+          x: it.transform[4],
+          str: it.str,
+          size: Math.hypot(it.transform[0], it.transform[1]) || 11
         });
-        if (buf.trim()) cells.push(buf.trim());
-        return cells;
       });
-      const colCount = Math.max(1, ...sortedRows.map(r => r.length));
-      const docxRows = sortedRows.map(r => new TableRow({
+
+      const sortedRows = [...linesMap.entries()]
+        .sort((a, b) => b[0] - a[0])
+        .map(([, arr]) => {
+          arr.sort((a, b) => a.x - b.x);
+          const cells = [];
+          let prevX = null;
+          let buf = '';
+          arr.forEach((item) => {
+            if (prevX !== null && item.x - prevX > 28) {
+              cells.push(buf.trim());
+              buf = item.str;
+            } else {
+              buf += (prevX !== null && item.x - prevX > 4 ? ' ' : '') + item.str;
+            }
+            prevX = item.x + item.str.length * (item.size * 0.45);
+          });
+          if (buf.trim()) cells.push(buf.trim());
+          return cells;
+        });
+
+      const colCount = Math.max(1, ...sortedRows.map((r) => r.length));
+      const docxRows = sortedRows.map((r) => new TableRow({
         children: Array.from({ length: colCount }, (_, ci) => new TableCell({
           borders,
           width: { size: Math.floor(100 / colCount), type: WidthType.PERCENTAGE },
           children: [new Paragraph({ children: [new TextRun({ text: r[ci] || '', font: 'Calibri', size: 22 })] })]
         }))
       }));
+
       if (docxRows.length) children.push(new Table({ rows: docxRows }));
-      children.push(new Paragraph({ children: [new TextRun({ text: '[LOGO]  [TANDA TANGAN]  [QR CODE]', font: 'Calibri', size: 20, italics: true })] }));
+      children.push(new Paragraph({
+        children: [new TextRun({ text: '[LOGO]  [TANDA TANGAN]  [QR CODE]', font: 'Calibri', size: 20, italics: true })]
+      }));
       if (p < pdf.numPages) children.push(new Paragraph({ pageBreakBefore: true }));
     }
+
     return await Packer.toBlob(new Document({ sections: [{ children }] }));
   };
 })();
