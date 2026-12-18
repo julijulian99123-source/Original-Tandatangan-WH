@@ -1,0 +1,16 @@
+{
+  "name": "original-tandatangan-wh",
+  "version": "1.0.0",
+  "description": "Aplikasi PDF Editor & Tanda Tangan Full Offline",
+  "private": true,
+  "scripts": {
+    "build": "echo 'Static files in www/'"
+  },
+  "dependencies": {
+    "@capacitor/android": "^6.0.0",
+    "@capacitor/core": "^6.0.0"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^6.0.0"
+  }
+}
