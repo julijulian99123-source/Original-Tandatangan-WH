@@ -3,544 +3,759 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Original Tandatangan WH</title>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
-  <script src="https://unpkg.com/pdf-lib@1.17.1/dist/pdf-lib.min.js"></script>
+  <title>Original Tanda Tangan WH</title>
   <style>
     :root {
-      --primary: #1D4ED8;
-      --primary-soft: #EFF6FF;
-      --bg: #F8FAFC;
-      --canvas-bg: #E2E8F0;
-      --surface: #FFFFFF;
-      --border: #CBD5E1;
-      --text: #0F172A;
-      --muted: #475569;
-      --danger: #DC2626;
-      --radius: 16px;
+      --navy-1: #041d56;
+      --navy-2: #0a3c9e;
+      --blue-bright: #1558d6;
+      --bg-page: #f4f7fc;
+      --surface: #ffffff;
+      --text: #0f172a;
+      --muted: #64748b;
+      --border: #dbe3ef;
+      --danger: #dc2626;
+      --success: #16a34a;
+      --radius: 18px;
     }
 
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
     html, body {
-      margin: 0; padding: 0; height: 100%; width: 100%;
+      margin: 0; padding: 0; width: 100%; height: 100%;
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
-      background: var(--bg); color: var(--text); overflow: hidden;
+      background: var(--bg-page);
+      color: var(--text);
+      overflow-x: hidden;
     }
-    button, input, textarea, select { font-family: inherit; }
+    button, input, select { font-family: inherit; }
     button { border: none; background: none; cursor: pointer; color: inherit; padding: 0; }
 
-    .app-screen { display: none; flex-direction: column; height: 100%; width: 100%; position: relative; background: var(--bg); }
-    .app-screen.active { display: flex; }
+    .screen { display: none; min-height: 100vh; width: 100%; flex-direction: column; position: relative; }
+    .screen.active { display: flex; }
 
-    /* BERANDA */
-    .home-header { padding: 16px 20px; display: flex; align-items: center; justify-content: space-between; background: var(--surface); border-bottom: 1px solid #E2E8F0; }
-    .home-brand { font-size: 19px; font-weight: 800; color: var(--primary); }
-    .home-body { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 24px; text-align: center; }
-    .hero-svg { width: 180px; height: 145px; margin-bottom: 14px; }
-    .hero-title { font-size: 24px; font-weight: 800; margin: 0 0 8px; }
-    .hero-sub { font-size: 15px; color: var(--muted); margin: 0 0 20px; max-width: 330px; line-height: 1.5; }
-    .dots { display: flex; gap: 8px; margin-bottom: 22px; }
-    .dot { width: 10px; height: 10px; border-radius: 50%; background: #CBD5E1; }
-    .dot.active { width: 26px; border-radius: 99px; background: var(--primary); }
-    .btn-pill { width: 100%; max-width: 360px; height: 56px; border-radius: 999px; background: var(--primary); color: #fff; font-size: 16px; font-weight: 700; box-shadow: 0 6px 16px rgba(29, 78, 216, 0.22); }
-
-    /* RIWAYAT */
-    .top-header { height: 64px; padding: 0 14px; background: var(--surface); border-bottom: 1px solid #E2E8F0; display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-shrink: 0; }
-    .top-title { font-size: 21px; font-weight: 800; }
-    .header-actions { display: flex; align-items: center; gap: 8px; }
-    .btn-chip { padding: 8px 14px; border-radius: 999px; font-size: 14px; font-weight: 700; border: 1.5px solid #93C5FD; background: var(--primary-soft); color: var(--primary); }
-    .btn-chip.danger { border-color: #FECACA; background: #FEF2F2; color: var(--danger); }
-    .list-scroll { flex: 1; overflow-y: auto; padding: 16px 16px 145px; }
-    .welcome-card { background: var(--primary-soft); border: 1.5px solid #BFDBFE; border-radius: var(--radius); padding: 16px; margin-bottom: 14px; }
-    .welcome-card p { margin: 0 0 12px; font-size: 15px; color: #1E3A8A; line-height: 1.5; font-weight: 500; }
-    .doc-card { background: var(--surface); border: 1.5px solid #E2E8F0; border-radius: 16px; padding: 14px; margin-bottom: 10px; display: flex; align-items: center; gap: 12px; }
-    .doc-card.selected { border-color: var(--primary); background: var(--primary-soft); }
-    .doc-check { width: 24px; height: 24px; accent-color: var(--primary); flex-shrink: 0; }
-    .doc-info { min-width: 0; flex: 1; cursor: pointer; }
-    .doc-name { font-size: 16px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .doc-meta { font-size: 13px; color: var(--muted); margin-top: 3px; }
-    .doc-share-btn { padding: 10px 14px; border-radius: 12px; background: var(--primary-soft); color: var(--primary); font-size: 14px; font-weight: 800; flex-shrink: 0; }
-    .floating-cta { position: fixed; left: 16px; right: 16px; bottom: 84px; display: flex; justify-content: center; pointer-events: none; }
-    .floating-cta .btn-pill { pointer-events: auto; }
-
-    /* NAV */
-    .bottom-nav { height: 72px; background: var(--surface); border-top: 1px solid #E2E8F0; display: flex; align-items: center; justify-content: space-around; flex-shrink: 0; }
-    .nav-item { flex: 1; height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; font-size: 13px; font-weight: 700; color: var(--muted); }
-    .nav-item .nav-pill { padding: 4px 18px; border-radius: 999px; font-size: 17px; }
-    .nav-item.active { color: var(--primary); }
-    .nav-item.active .nav-pill { background: var(--primary-soft); color: var(--primary); }
-
-    /* EDITOR TOP BAR */
-    .editor-top { min-height: 76px; padding: 6px 8px; background: var(--surface); border-bottom: 1.5px solid #CBD5E1; display: flex; align-items: center; justify-content: space-between; gap: 4px; flex-shrink: 0; }
-    .editor-top-left, .editor-top-right { display: flex; align-items: center; gap: 4px; }
-    .icon-btn-lg { width: 44px; height: 48px; border-radius: 12px; display: inline-flex; align-items: center; justify-content: center; font-size: 24px; font-weight: 900; color: var(--primary); }
-    .top-action { display: flex; flex-direction: column; align-items: center; justify-content: center; min-width: 56px; padding: 6px; border-radius: 12px; font-size: 13px; font-weight: 800; gap: 2px; }
-    .top-action .ico { font-size: 22px; line-height: 1; }
-    .top-action.primary { color: var(--primary); }
-    .top-action:disabled { opacity: 0.3; }
-
-    /* ZOOM & SELECTION BAR */
-    .zoom-bar { position: fixed; right: 12px; bottom: 90px; z-index: 25; display: flex; flex-direction: column; gap: 8px; background: rgba(255,255,255,0.96); border: 1.5px solid #CBD5E1; border-radius: 16px; padding: 8px; box-shadow: 0 6px 18px rgba(15,23,42,0.14); }
-    .zoom-btn { width: 46px; height: 42px; border-radius: 11px; background: var(--primary-soft); color: var(--primary); font-size: 22px; font-weight: 900; }
-    .zoom-label { text-align: center; font-size: 12px; font-weight: 800; }
-
-    .selected-bar {
-      position: fixed; left: 12px; bottom: 90px; z-index: 26;
-      display: none; align-items: center; gap: 8px;
-      background: #FFFFFF; border: 1.5px solid var(--primary); border-radius: 16px;
-      padding: 8px 12px; box-shadow: 0 6px 18px rgba(15,23,42,0.18);
+    /* ================= HALAMAN LOGIN ================= */
+    #screenLogin {
+      background: #f6f9ff;
+      position: relative;
+      overflow-y: auto;
     }
-    .selected-bar.show { display: flex; }
-    .sel-btn { padding: 8px 12px; border-radius: 10px; background: var(--primary-soft); color: var(--primary); font-size: 14px; font-weight: 800; }
-    .sel-btn.danger { background: #FEF2F2; color: var(--danger); }
-
-    .draw-banner {
-      position: fixed; left: 50%; top: 86px; transform: translateX(-50%); z-index: 28;
-      display: none; align-items: center; gap: 10px; background: #0F172A; color: #fff;
-      padding: 8px 14px; border-radius: 999px; font-size: 13px; font-weight: 700;
+    .login-header {
+      background: linear-gradient(155deg, var(--navy-1) 0%, var(--navy-2) 60%, var(--blue-bright) 100%);
+      padding: 36px 20px 88px;
+      text-align: center;
+      position: relative;
+      color: #ffffff;
+      border-bottom-left-radius: 36px;
+      border-bottom-right-radius: 36px;
+      box-shadow: 0 10px 28px rgba(4, 29, 86, 0.24);
     }
-    .draw-banner.show { display: flex; }
-    .draw-banner button { background: #2563EB; color: #fff; padding: 5px 12px; border-radius: 999px; font-weight: 800; }
-
-    .editor-canvas-wrap {
-      flex: 1; overflow: auto; background: var(--canvas-bg);
-      padding: 20px 16px 130px; display: block; -webkit-overflow-scrolling: touch;
+    .login-logo-ring {
+      width: 108px;
+      height: 108px;
+      margin: 0 auto 14px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(255,255,255,0.22) 0%, rgba(255,255,255,0.06) 70%);
+      border: 3px solid rgba(147, 197, 253, 0.65);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.28);
     }
-    .pdf-pages-inner { display: flex; flex-direction: column; align-items: center; gap: 18px; min-width: 100%; width: max-content; }
-    .pdf-page-box { position: relative; background: #fff; box-shadow: 0 4px 14px rgba(15,23,42,0.16); user-select: none; }
-    .pdf-page-box canvas.page-canvas { display: block; width: 100%; height: auto; }
-    .pdf-page-box canvas.draw-layer { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; touch-action: none; }
-    .pdf-page-box.drawing canvas.draw-layer { pointer-events: auto; }
+    .login-title {
+      font-size: 24px;
+      font-weight: 800;
+      margin: 0 0 6px;
+      letter-spacing: -0.2px;
+    }
+    .login-sub {
+      font-size: 14px;
+      color: #dbeafe;
+      margin: 0;
+      font-weight: 500;
+    }
 
-    /* 6-HANDLE FLEXIBLE RESIZE */
-    .anno-item { position: absolute; cursor: move; touch-action: none; border: 1.5px solid transparent; display: flex; align-items: center; justify-content: center; }
-    .anno-item.selected { border-color: #DC2626; background: rgba(220,38,38,0.03); }
-    .anno-item img, .anno-item svg { width: 100%; height: 100%; display: block; pointer-events: none; }
-    .anno-del { display: none; position: absolute; top: -32px; right: -4px; width: 28px; height: 28px; border-radius: 50%; background: var(--danger); color: #fff; font-size: 16px; font-weight: 900; align-items: center; justify-content: center; box-shadow: 0 2px 6px rgba(0,0,0,0.25); z-index: 4; }
-    .anno-handle { display: none; position: absolute; background: #B91C1C; border: 2px solid #FFFFFF; z-index: 3; touch-action: none; }
-    .anno-handle.corner { width: 16px; height: 16px; border-radius: 50%; }
-    .anno-handle.side { width: 8px; height: 22px; border-radius: 3px; top: 50%; transform: translateY(-50%); cursor: ew-resize; }
-    .anno-handle.tl { top: -8px; left: -8px; cursor: nwse-resize; }
-    .anno-handle.tr { top: -8px; right: -8px; cursor: nesw-resize; }
-    .anno-handle.bl { bottom: -8px; left: -8px; cursor: nesw-resize; }
-    .anno-handle.br { bottom: -8px; right: -8px; cursor: nwse-resize; }
-    .anno-handle.ml { left: -4px; }
-    .anno-handle.mr { right: -4px; }
-    .anno-item.selected .anno-del, .anno-item.selected .anno-handle { display: flex; }
+    .login-card-wrap {
+      padding: 0 20px;
+      margin-top: -58px;
+      position: relative;
+      z-index: 5;
+      width: 100%;
+      max-width: 440px;
+      margin-left: auto;
+      margin-right: auto;
+    }
+    .login-card {
+      background: var(--surface);
+      border-radius: 22px;
+      padding: 26px 20px 24px;
+      box-shadow: 0 14px 36px rgba(15, 23, 42, 0.10);
+      border: 1px solid #e2e8f0;
+    }
 
-    .editor-bottom { height: 74px; background: var(--surface); border-top: 1.5px solid #CBD5E1; display: flex; align-items: center; justify-content: space-around; flex-shrink: 0; }
-    .tool-btn { flex: 1; height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; font-size: 14px; font-weight: 800; }
+    .input-group {
+      position: relative;
+      margin-bottom: 14px;
+      display: flex;
+      align-items: center;
+      background: #f8fafc;
+      border: 1.5px solid #cbd5e1;
+      border-radius: 13px;
+      padding: 0 12px;
+      height: 52px;
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+    .input-group:focus-within {
+      border-color: var(--navy-2);
+      box-shadow: 0 0 0 3px rgba(10, 60, 158, 0.12);
+      background: #ffffff;
+    }
+    .input-ico {
+      width: 20px;
+      height: 20px;
+      color: var(--navy-2);
+      flex-shrink: 0;
+      margin-right: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .input-group input {
+      border: none;
+      outline: none;
+      background: transparent;
+      width: 100%;
+      height: 100%;
+      font-size: 15px;
+      color: var(--text);
+    }
+    .eye-btn {
+      width: 34px;
+      height: 34px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--navy-2);
+      flex-shrink: 0;
+    }
 
-    /* SHEETS */
-    .sheet-backdrop { position: fixed; inset: 0; background: rgba(15,23,42,0.48); display: none; align-items: flex-end; justify-content: center; z-index: 60; }
-    .sheet-backdrop.open { display: flex; }
-    .sheet { width: 100%; max-width: 640px; background: var(--surface); border-radius: 24px 24px 0 0; padding: 12px 16px 28px; max-height: 90vh; overflow-y: auto; }
-    .sheet-handle { width: 44px; height: 5px; border-radius: 99px; background: #CBD5E1; margin: 0 auto 12px; }
-    .sheet-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; }
-    .sheet-title { font-size: 18px; font-weight: 800; }
+    .login-error {
+      display: none;
+      background: #fef2f2;
+      color: var(--danger);
+      border: 1px solid #fecaca;
+      border-radius: 10px;
+      padding: 9px 12px;
+      font-size: 13px;
+      font-weight: 700;
+      margin-bottom: 12px;
+      text-align: center;
+    }
+    .login-error.show { display: block; }
 
-    /* MENU LEBIH GRID KARTU (MIRIP SCREENSHOT) */
-    .tools-grid-18 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+    .login-options {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin: 6px 2px 20px;
+      font-size: 13.5px;
+    }
+    .remember-label {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      color: #334155;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .remember-label input {
+      width: 18px;
+      height: 18px;
+      accent-color: var(--navy-2);
+    }
+    .forgot-link {
+      color: var(--navy-2);
+      font-weight: 700;
+      font-size: 13.5px;
+      text-decoration: none;
+    }
+
+    .btn-login {
+      width: 100%;
+      height: 50px;
+      border-radius: 12px;
+      background: linear-gradient(90deg, var(--navy-1) 0%, var(--navy-2) 55%, var(--blue-bright) 100%);
+      color: #ffffff;
+      font-size: 16px;
+      font-weight: 800;
+      letter-spacing: 0.6px;
+      box-shadow: 0 8px 20px rgba(10, 60, 158, 0.28);
+    }
+    .btn-login:active { transform: scale(0.99); }
+
+    .login-warehouse-bg {
+      margin-top: auto;
+      position: relative;
+      width: 100%;
+      padding: 28px 16px 22px;
+      text-align: center;
+      overflow: hidden;
+    }
+    .warehouse-svg {
+      width: 100%;
+      max-width: 460px;
+      height: auto;
+      display: block;
+      margin: 0 auto -36px;
+      opacity: 0.55;
+      pointer-events: none;
+    }
+    .login-footer {
+      position: relative;
+      z-index: 2;
+      font-size: 12.5px;
+      color: #475569;
+      line-height: 1.6;
+      font-weight: 600;
+    }
+    .ver-pill {
+      display: inline-block;
+      padding: 2px 10px;
+      border-radius: 99px;
+      border: 1px solid #94a3b8;
+      background: rgba(255,255,255,0.85);
+      color: #334155;
+      font-size: 11px;
+      font-weight: 700;
+      margin-bottom: 4px;
+    }
+
+    /* ================= HEADER UTAMA ================= */
+    .app-header {
+      background: linear-gradient(135deg, var(--navy-1) 0%, var(--navy-2) 100%);
+      color: #ffffff;
+      padding: 16px 16px 18px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      box-shadow: 0 4px 16px rgba(4, 29, 86, 0.2);
+      position: sticky;
+      top: 0;
+      z-index: 20;
+    }
+    .header-left { display: flex; align-items: center; gap: 10px; min-width: 0; }
+    .header-brand-title { font-size: 16.5px; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .header-user-badge {
+      font-size: 11.5px;
+      color: #dbeafe;
+      font-weight: 600;
+      margin-top: 2px;
+    }
+    .header-actions { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+    .btn-header {
+      padding: 8px 12px;
+      border-radius: 10px;
+      font-size: 12.5px;
+      font-weight: 700;
+      background: rgba(255,255,255,0.16);
+      color: #ffffff;
+      border: 1px solid rgba(255,255,255,0.22);
+    }
+    .btn-header.logout {
+      background: rgba(220, 38, 38, 0.85);
+      border-color: rgba(255,255,255,0.25);
+    }
+
+    /* ================= HALAMAN UTAMA (SEMUA MENU / LEBIH) ================= */
+    .main-content {
+      flex: 1;
+      padding: 16px 14px 96px;
+      max-width: 680px;
+      width: 100%;
+      margin: 0 auto;
+    }
+    .section-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin: 4px 2px 12px;
+    }
+    .section-title { font-size: 17px; font-weight: 800; color: var(--text); margin: 0; }
+    .section-sub { font-size: 12.5px; color: var(--muted); }
+
+    .superadmin-banner {
+      display: none;
+      background: linear-gradient(135deg, #eff6ff 0%, #dbeafe 100%);
+      border: 1.5px solid #93c5fd;
+      border-radius: 16px;
+      padding: 14px 16px;
+      margin-bottom: 16px;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .superadmin-banner.show { display: flex; }
+    .btn-manage-users {
+      background: var(--navy-2);
+      color: #ffffff;
+      padding: 10px 14px;
+      border-radius: 12px;
+      font-size: 13px;
+      font-weight: 800;
+      white-space: nowrap;
+      box-shadow: 0 4px 12px rgba(10, 60, 158, 0.22);
+    }
+
+    .tools-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 11px;
+    }
     .tool-card {
-      background: #FFFFFF; border: 1.5px solid #E2E8F0; border-radius: 16px;
-      padding: 12px 8px; display: flex; flex-direction: column; align-items: center; text-align: center; gap: 6px;
+      background: var(--surface);
+      border: 1.5px solid #e2e8f0;
+      border-radius: 16px;
+      padding: 14px 8px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      gap: 6px;
+      position: relative;
+      transition: transform 0.12s, border-color 0.2s, filter 0.2s;
+      box-shadow: 0 3px 10px rgba(15, 23, 42, 0.04);
     }
-    .tool-card:active { border-color: var(--primary); background: var(--primary-soft); }
-    .tool-card-ico { width: 42px; height: 42px; border-radius: 12px; display: flex; align-items: center; justify-content: center; font-size: 18px; font-weight: 800; }
-    .tool-card-title { font-size: 12.5px; font-weight: 800; color: #0F172A; line-height: 1.2; }
-    .tool-card-sub { font-size: 10.5px; color: #64748B; line-height: 1.25; }
+    .tool-card:active { transform: scale(0.97); }
+    .tool-card-ico {
+      width: 44px;
+      height: 44px;
+      border-radius: 13px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 20px;
+      font-weight: 800;
+    }
+    .tool-card-title { font-size: 12.5px; font-weight: 800; color: #0f172a; line-height: 1.2; }
+    .tool-card-sub { font-size: 10.5px; color: #64748b; line-height: 1.25; }
 
-    .sig-pad-wrap { width: 100%; height: 230px; background: #fff; border: 2px dashed #93C5FD; border-radius: 14px; overflow: hidden; touch-action: none; margin-bottom: 12px; }
-    #sigCanvas { width: 100%; height: 100%; display: block; }
-    .row-ctrl { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 12px; font-size: 14px; font-weight: 700; }
-    .color-dot { width: 30px; height: 30px; border-radius: 50%; border: 2px solid #CBD5E1; }
-    .color-dot.active { border-color: var(--primary); box-shadow: 0 0 0 3px #BFDBFE; transform: scale(1.08); }
-    .custom-color-btn { padding: 7px 11px; border-radius: 10px; border: 1.5px solid #475569; background: #1E293B; color: #FFFFFF; font-size: 12.5px; font-weight: 700; }
-    .size-btn { width: 38px; height: 36px; border-radius: 10px; border: 1.5px solid #CBD5E1; font-weight: 800; }
-    .size-btn.active { background: var(--primary-soft); border-color: var(--primary); color: var(--primary); }
-    .eyedrop-btn { padding: 7px 11px; border-radius: 10px; border: 1.5px solid var(--primary); background: var(--primary-soft); color: var(--primary); font-size: 12.5px; font-weight: 800; }
-    .eyedrop-btn.active { background: var(--primary); color: #fff; }
+    /* STATUS TERKUNCI (GRAYSCALE) */
+    .tool-card.locked {
+      filter: grayscale(100%);
+      opacity: 0.56;
+      background: #f1f5f9;
+      border-color: #cbd5e1;
+    }
+    .lock-badge {
+      position: absolute;
+      top: 6px;
+      right: 6px;
+      font-size: 12px;
+      background: #475569;
+      color: #ffffff;
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      display: none;
+      align-items: center;
+      justify-content: center;
+    }
+    .tool-card.locked .lock-badge { display: flex; }
 
-    .sheet-actions { display: flex; gap: 10px; margin-top: 12px; }
-    .btn-outline { flex: 1; height: 50px; border-radius: 999px; border: 1.5px solid var(--border); font-size: 14.5px; font-weight: 700; }
-    .btn-outline.danger { color: var(--danger); border-color: #FECACA; }
-    .btn-primary { flex: 1.3; height: 50px; border-radius: 999px; background: var(--primary); color: #fff; font-size: 14.5px; font-weight: 700; }
+    /* ================= HALAMAN MANAJEMEN USER ================= */
+    .user-toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    .btn-primary-sm {
+      background: linear-gradient(90deg, var(--navy-1), var(--navy-2));
+      color: #ffffff;
+      padding: 11px 16px;
+      border-radius: 12px;
+      font-size: 13.5px;
+      font-weight: 800;
+      box-shadow: 0 4px 12px rgba(10, 60, 158, 0.2);
+    }
+    .user-card {
+      background: var(--surface);
+      border: 1.5px solid #e2e8f0;
+      border-radius: 16px;
+      padding: 14px;
+      margin-bottom: 10px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .user-card.checked {
+      border-color: var(--navy-2);
+      background: #eff6ff;
+    }
+    .user-check {
+      width: 22px;
+      height: 22px;
+      accent-color: var(--navy-2);
+      flex-shrink: 0;
+    }
+    .user-info { flex: 1; min-width: 0; }
+    .user-name { font-size: 15.5px; font-weight: 800; color: var(--text); }
+    .user-role-tag {
+      display: inline-block;
+      margin-top: 3px;
+      font-size: 11px;
+      font-weight: 800;
+      padding: 2px 9px;
+      border-radius: 99px;
+      background: #e2e8f0;
+      color: #334155;
+    }
+    .user-role-tag.super { background: #dbeafe; color: var(--navy-2); }
+    .user-feature-count { font-size: 11.5px; color: var(--muted); margin-top: 4px; }
+    .user-btns { display: flex; gap: 6px; flex-shrink: 0; }
+    .btn-mini {
+      padding: 7px 11px;
+      border-radius: 9px;
+      font-size: 12.5px;
+      font-weight: 700;
+      border: 1.5px solid #cbd5e1;
+      background: #ffffff;
+    }
+    .btn-mini.edit { border-color: #93c5fd; color: var(--navy-2); background: #eff6ff; }
+    .btn-mini.del { border-color: #fecaca; color: var(--danger); background: #fef2f2; }
+    .btn-mini:disabled { opacity: 0.35; cursor: not-allowed; }
 
-    /* MODAL CUSTOM COLOR PICKER */
-    .cp-backdrop { position: fixed; inset: 0; background: rgba(0,0,0,0.62); display: none; align-items: center; justify-content: center; z-index: 90; padding: 18px; }
-    .cp-backdrop.open { display: flex; }
-    .cp-card { width: 100%; max-width: 360px; background: #2B2A2F; color: #F1F5F9; border-radius: 26px; padding: 20px; }
-    .cp-title { font-size: 20px; font-weight: 700; margin: 0 0 14px; color: #E2E8F0; }
-    .cp-sv-wrap { position: relative; width: 100%; height: 210px; border-radius: 12px; overflow: hidden; touch-action: none; margin-bottom: 14px; }
-    #cpSvCanvas { width: 100%; height: 100%; display: block; }
-    .cp-cursor { position: absolute; width: 16px; height: 16px; border: 2.5px solid #FFFFFF; border-radius: 50%; transform: translate(-50%, -50%); pointer-events: none; }
-    .cp-hue-wrap { position: relative; width: 100%; height: 18px; border-radius: 99px; background: linear-gradient(to right, #FF0000, #FFFF00, #00FF00, #00FFFF, #0000FF, #FF00FF, #FF0000); margin-bottom: 16px; touch-action: none; }
-    .cp-hue-thumb { position: absolute; top: 50%; width: 22px; height: 22px; border-radius: 50%; background: #FCA5A5; border: 2.5px solid #FFFFFF; transform: translate(-50%, -50%); pointer-events: none; }
-    .cp-hex-row { display: flex; align-items: center; gap: 14px; margin-bottom: 18px; }
-    .cp-preview { width: 50px; height: 50px; border-radius: 10px; border: 1.5px solid #475569; }
-    .cp-input-box { flex: 1; position: relative; border: 1.5px solid #94A3B8; border-radius: 8px; padding: 10px 12px; }
-    .cp-input-label { position: absolute; top: -9px; left: 10px; background: #2B2A2F; padding: 0 4px; font-size: 11px; color: #CBD5E1; }
-    #cpHexInput { width: 100%; background: transparent; border: none; outline: none; color: #FFFFFF; font-size: 16px; font-family: monospace; text-transform: uppercase; }
-    .cp-actions { display: flex; justify-content: flex-end; gap: 18px; }
-    .cp-btn { font-size: 15px; font-weight: 700; color: #FECACA; padding: 6px 10px; }
+    /* FLOATING BULK EDIT BAR */
+    .bulk-bar {
+      position: fixed;
+      left: 14px;
+      right: 14px;
+      bottom: 18px;
+      max-width: 652px;
+      margin: 0 auto;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 30;
+    }
+    .bulk-bar.show { display: flex; }
+    .btn-bulk {
+      width: 100%;
+      height: 52px;
+      border-radius: 16px;
+      background: linear-gradient(90deg, var(--navy-1), var(--blue-bright));
+      color: #ffffff;
+      font-size: 15px;
+      font-weight: 800;
+      box-shadow: 0 10px 24px rgba(4, 29, 86, 0.32);
+    }
 
-    /* TOOL MODAL GENERIC */
+    /* FORM USER / BULK EDIT */
+    .form-card {
+      background: var(--surface);
+      border: 1.5px solid #e2e8f0;
+      border-radius: 18px;
+      padding: 16px;
+      margin-bottom: 14px;
+    }
     .field-label { display: block; font-size: 13px; font-weight: 700; color: #334155; margin: 10px 0 6px; }
-    .field-input, .field-textarea { width: 100%; border: 1.5px solid #CBD5E1; border-radius: 12px; padding: 10px 12px; font-size: 14px; }
-    .field-textarea { min-height: 110px; resize: vertical; }
-    .page-mgr-list { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 8px; }
-    .page-mgr-card { border: 1.5px solid #CBD5E1; border-radius: 12px; padding: 8px; text-align: center; background: #F8FAFC; }
-    .page-mgr-card canvas { width: 100%; height: auto; border-radius: 6px; background: #fff; }
-    .page-mgr-btns { display: flex; justify-content: space-between; gap: 4px; margin-top: 6px; }
-    .page-mgr-btns button { flex: 1; background: #E2E8F0; border-radius: 6px; padding: 4px 0; font-size: 12px; font-weight: 800; }
+    .field-input, .field-select {
+      width: 100%;
+      height: 46px;
+      border: 1.5px solid #cbd5e1;
+      border-radius: 12px;
+      padding: 0 12px;
+      font-size: 14.5px;
+      background: #f8fafc;
+      outline: none;
+    }
+    .toggle-list-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 10px;
+    }
+    .toggle-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 11px 0;
+      border-bottom: 1px solid #f1f5f9;
+      gap: 10px;
+    }
+    .toggle-row:last-child { border-bottom: none; }
+    .toggle-info { display: flex; align-items: center; gap: 10px; min-width: 0; }
+    .toggle-ico { width: 34px; height: 34px; border-radius: 9px; display: flex; align-items: center; justify-content: center; font-size: 15px; flex-shrink: 0; }
+    .toggle-name { font-size: 14px; font-weight: 700; }
+    .toggle-desc { font-size: 11.5px; color: var(--muted); }
 
-    .shape-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 14px; }
-    .shape-card { height: 78px; border-radius: 14px; background: var(--primary-soft); border: 1.5px solid #DBEAFE; color: #1E3A8A; font-size: 30px; font-weight: 800; }
-    .text-input-box { width: 100%; min-height: 86px; border: 1.5px solid var(--border); border-radius: 14px; padding: 12px; font-size: 16px; outline: none; resize: none; margin-bottom: 12px; }
-    .info-box { background: var(--bg); border: 1.5px solid #E2E8F0; border-radius: 16px; padding: 16px; line-height: 1.75; font-size: 15px; }
-    .save-option-card { width: 100%; text-align: left; padding: 16px; border-radius: 16px; border: 1.5px solid #CBD5E1; background: var(--surface); margin-bottom: 10px; }
-    .save-option-card.primary-card { border-color: var(--primary); background: var(--primary-soft); }
+    /* SWITCH TOGGLE */
+    .switch { position: relative; display: inline-block; width: 48px; height: 26px; flex-shrink: 0; }
+    .switch input { opacity: 0; width: 0; height: 0; }
+    .slider {
+      position: absolute; cursor: pointer; inset: 0;
+      background-color: #cbd5e1; transition: .2s; border-radius: 99px;
+    }
+    .slider:before {
+      position: absolute; content: ""; height: 20px; width: 20px; left: 3px; bottom: 3px;
+      background-color: white; transition: .2s; border-radius: 50%;
+      box-shadow: 0 2px 4px rgba(0,0,0,0.2);
+    }
+    input:checked + .slider { background-color: var(--navy-2); }
+    input:checked + .slider:before { transform: translateX(22px); }
 
-    .toast { position: fixed; bottom: 92px; left: 50%; transform: translateX(-50%); background: #0F172A; color: #fff; padding: 11px 20px; border-radius: 999px; font-size: 14px; font-weight: 700; z-index: 99; display: none; }
+    .form-actions { display: flex; gap: 10px; margin-top: 12px; }
+    .btn-outline {
+      flex: 1; height: 48px; border-radius: 12px;
+      border: 1.5px solid #cbd5e1; background: #fff; font-size: 14.5px; font-weight: 700; color: #334155;
+    }
+    .btn-save {
+      flex: 1.4; height: 48px; border-radius: 12px;
+      background: linear-gradient(90deg, var(--navy-1), var(--navy-2));
+      color: #fff; font-size: 14.5px; font-weight: 800;
+    }
+
+    /* MODAL POPUP */
+    .modal-backdrop {
+      position: fixed; inset: 0; background: rgba(15, 23, 42, 0.55);
+      display: none; align-items: center; justify-content: center;
+      z-index: 80; padding: 18px;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal-card {
+      width: 100%; max-width: 360px; background: #ffffff;
+      border-radius: 22px; padding: 22px 20px; text-align: center;
+      box-shadow: 0 20px 50px rgba(0,0,0,0.3);
+    }
+    .modal-ico {
+      width: 58px; height: 58px; border-radius: 50%;
+      background: #fef2f2; color: var(--danger);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 26px; margin: 0 auto 12px;
+    }
+    .modal-ico.ok { background: #eff6ff; color: var(--navy-2); }
+    .modal-title { font-size: 17px; font-weight: 800; margin: 0 0 8px; }
+    .modal-msg { font-size: 14px; color: #475569; margin: 0 0 18px; line-height: 1.5; }
+    .modal-btns { display: flex; flex-direction: column; gap: 8px; }
+    .btn-wa {
+      width: 100%; height: 48px; border-radius: 12px;
+      background: #16a34a; color: #ffffff;
+      font-size: 14.5px; font-weight: 800;
+    }
+    .toast {
+      position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%);
+      background: #0f172a; color: #ffffff; padding: 10px 18px; border-radius: 99px;
+      font-size: 13.5px; font-weight: 700; z-index: 100; display: none;
+    }
     .toast.show { display: block; }
   </style>
 </head>
 <body>
 
-  <input type="file" id="pdfFileInput" accept="application/pdf" hidden />
-  <input type="file" id="multiPdfInput" accept="application/pdf" multiple hidden />
-  <input type="file" id="imgFileInput" accept="image/*" hidden />
-  <input type="file" id="multiImgInput" accept="image/*" multiple hidden />
-  <input type="file" id="htmlFileInput" accept=".html,.htm,text/html" hidden />
-
-  <!-- SCREEN 1: BERANDA -->
-  <section id="screenHome" class="app-screen active">
-    <header class="home-header">
-      <div class="home-brand">Original Tandatangan WH</div>
-      <span style="font-size:12px;font-weight:800;color:#1D4ED8;background:#EFF6FF;padding:5px 12px;border-radius:99px;">Offline v1.4.0</span>
-    </header>
-    <div class="home-body">
-      <svg class="hero-svg" viewBox="0 0 220 180" fill="none">
-        <circle cx="110" cy="90" r="64" fill="#EFF6FF" stroke="#BFDBFE" stroke-width="2" stroke-dasharray="6 6"/>
-        <rect x="44" y="42" width="132" height="96" rx="16" fill="#FFFFFF" stroke="#93C5FD" stroke-width="2"/>
-        <circle cx="110" cy="90" r="26" fill="#1D4ED8"/>
-        <path d="M110 78V102M98 90H122" stroke="#FFFFFF" stroke-width="5" stroke-linecap="round"/>
-      </svg>
-      <h1 class="hero-title" id="heroTitle">Pilih Dokumen PDF</h1>
-      <p class="hero-sub" id="heroSub">TTD HD efek ujung tebal, resize 6 titik, custom warna #RRGGBB, 18 alat PDF/gambar, dan share native.</p>
-      <div class="dots">
-        <span class="dot active" data-slide="0"></span>
-        <span class="dot" data-slide="1"></span>
-        <span class="dot" data-slide="2"></span>
+  <!-- ================= SCREEN 1: LOGIN ================= -->
+  <section id="screenLogin" class="screen active">
+    <div class="login-header">
+      <div class="login-logo-ring">
+        <!-- SVG Logo WH Clipboard & Pen -->
+        <svg width="78" height="78" viewBox="0 0 100 100" fill="none">
+          <rect x="24" y="18" width="52" height="66" rx="8" fill="#FFFFFF" stroke="#1E3A8A" stroke-width="3"/>
+          <path d="M36 18C36 13 40 10 45 10H55C60 10 64 13 64 18V24H36V18Z" fill="#DBEAFE" stroke="#1E3A8A" stroke-width="3"/>
+          <text x="50" y="45" text-anchor="middle" font-family="Arial, sans-serif" font-size="18" font-weight="900" fill="#0A3C9E">WH</text>
+          <path d="M36 62C42 54 44 68 50 58C54 52 58 64 64 58" stroke="#1D4ED8" stroke-width="3" stroke-linecap="round" fill="none"/>
+          <path d="M62 56L81 37L87 43L68 62L60 64L62 56Z" fill="#2563EB" stroke="#0F172A" stroke-width="2"/>
+          <circle cx="72" cy="76" r="11" fill="#2563EB" stroke="#FFFFFF" stroke-width="2.5"/>
+          <path d="M67 76L70.5 79.5L77 73" stroke="#FFFFFF" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
       </div>
-      <button class="btn-pill" id="btnPickPdfHome">Tandatangani Dokumen</button>
-    </div>
-    <nav class="bottom-nav">
-      <button class="nav-item active" data-go="screenHome"><span class="nav-pill">✎</span><span>Tanda Tangan</span></button>
-      <button class="nav-item" data-go="screenList"><span class="nav-pill">TT</span><span>Editor</span></button>
-      <button class="nav-item" data-open-more="1"><span class="nav-pill">☰</span><span>Lebih</span></button>
-    </nav>
-  </section>
-
-  <!-- SCREEN 2: RIWAYAT -->
-  <section id="screenList" class="app-screen">
-    <header class="top-header">
-      <div class="top-title">Edit dokumen</div>
-      <div class="header-actions" id="normalHeaderActions">
-        <button class="btn-chip" id="btnToggleSelect">Pilih</button>
-      </div>
-      <div class="header-actions" id="selectHeaderActions" style="display:none;">
-        <button class="btn-chip" id="btnShareSelected">Bagikan PDF</button>
-        <button class="btn-chip danger" id="btnDeleteSelected">Hapus</button>
-        <button class="btn-chip" id="btnCancelSelect">Batal</button>
-      </div>
-    </header>
-    <div class="list-scroll">
-      <div class="welcome-card">
-        <p>Semua proses dilakukan <b>offline</b>. Ketuk dokumen untuk mengedit ulang, atau tekan <b>Pilih</b> untuk share beberapa PDF sekaligus.</p>
-        <button class="btn-chip" id="btnPickPdfSoft">+ Pilih File PDF</button>
-      </div>
-      <div id="historyList"></div>
-    </div>
-    <div class="floating-cta">
-      <button class="btn-pill" id="btnPickPdfList">Isi dan tandatangani dokumen</button>
-    </div>
-    <nav class="bottom-nav">
-      <button class="nav-item" data-go="screenHome"><span class="nav-pill">✎</span><span>Tanda Tangan</span></button>
-      <button class="nav-item active" data-go="screenList"><span class="nav-pill">TT</span><span>Editor</span></button>
-      <button class="nav-item" data-open-more="1"><span class="nav-pill">☰</span><span>Lebih</span></button>
-    </nav>
-  </section>
-
-  <!-- SCREEN 3: EDITOR -->
-  <section id="screenEditor" class="app-screen">
-    <header class="editor-top">
-      <div class="editor-top-left">
-        <button class="icon-btn-lg" id="btnBackList" title="Kembali">←</button>
-        <button class="top-action" id="btnUndo" disabled><span class="ico">↶</span><span>Undo</span></button>
-        <button class="top-action" id="btnRedo" disabled><span class="ico">↷</span><span>Redo</span></button>
-      </div>
-      <div class="editor-top-right">
-        <button class="top-action" id="btnSharePdf"><span class="ico">↗</span><span>Bagikan</span></button>
-        <button class="top-action primary" id="btnSavePdf"><span class="ico">⬇</span><span>Simpan</span></button>
-        <button class="top-action" id="btnEditorMore"><span class="ico">⋮</span><span>Lebih</span></button>
-      </div>
-    </header>
-
-    <div id="drawBanner" class="draw-banner">
-      <span>Mode Draw & Mark aktif</span>
-      <button id="btnClearDraw">Hapus Coretan</button>
-      <button id="btnFinishDraw">Selesai</button>
+      <h1 class="login-title">Original Tanda Tangan WH</h1>
+      <p class="login-sub">Login untuk edit File Pdf</p>
     </div>
 
-    <main class="editor-canvas-wrap" id="pdfPagesContainer"></main>
+    <div class="login-card-wrap">
+      <div class="login-card">
+        <div id="loginError" class="login-error">Username atau Password salah</div>
 
-    <div id="selectedBar" class="selected-bar">
-      <button class="sel-btn" id="btnEditSelectedItem">✎ Warna / Edit</button>
-      <button class="sel-btn danger" id="btnDeleteSelectedItem">Hapus</button>
-    </div>
+        <div class="input-group">
+          <span class="input-ico">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 3.6-7 8-7s8 3 8 7"/>
+            </svg>
+          </span>
+          <input type="text" id="loginUsername" placeholder="Username" autocomplete="username" />
+        </div>
 
-    <div class="zoom-bar">
-      <button class="zoom-btn" id="btnZoomIn">+</button>
-      <div class="zoom-label" id="zoomLabel">100%</div>
-      <button class="zoom-btn" id="btnZoomOut">−</button>
-      <button class="zoom-btn" id="btnZoomReset" style="font-size:12px;">1x</button>
-    </div>
+        <div class="input-group">
+          <span class="input-ico">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>
+            </svg>
+          </span>
+          <input type="password" id="loginPassword" placeholder="Password" autocomplete="current-password" />
+          <button type="button" class="eye-btn" id="btnTogglePwd" aria-label="Lihat Password">
+            <svg id="eyeIcon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/>
+            </svg>
+          </button>
+        </div>
 
-    <footer class="editor-bottom">
-      <button class="tool-btn" id="toolText"><span style="font-size:20px;font-weight:900;">TT</span><span>Teks</span></button>
-      <button class="tool-btn" id="toolSign"><span style="font-size:20px;">✎</span><span>Tandatangani</span></button>
-      <button class="tool-btn" id="toolShape"><span style="font-size:20px;">◩</span><span>Bentuk</span></button>
-      <button class="tool-btn" id="toolMore"><span style="font-size:20px;">▦</span><span>Lebih</span></button>
-    </footer>
-  </section>
-
-  <!-- SHEET MENU LEBIH (18 FITUR + INFO) -->
-  <div id="sheetMore" class="sheet-backdrop">
-    <div class="sheet">
-      <div class="sheet-handle"></div>
-      <div class="sheet-header">
-        <span class="sheet-title">Semua Alat Dokumen & PDF</span>
-        <button class="icon-btn-lg" data-close="sheetMore">✕</button>
-      </div>
-      <div class="tools-grid-18" id="toolsGrid18"></div>
-      <button class="btn-outline" style="width:100%;margin-top:12px;" data-open-info="1">Info Aplikasi (ItsRe)</button>
-    </div>
-  </div>
-
-  <!-- SHEET ALAT KHUSUS -->
-  <div id="sheetToolAction" class="sheet-backdrop">
-    <div class="sheet">
-      <div class="sheet-handle"></div>
-      <div class="sheet-header">
-        <span class="sheet-title" id="toolActionTitle">Alat</span>
-        <button class="icon-btn-lg" data-close="sheetToolAction">✕</button>
-      </div>
-      <div id="toolActionBody"></div>
-      <div class="sheet-actions">
-        <button class="btn-outline" data-close="sheetToolAction">Batal</button>
-        <button class="btn-primary" id="btnRunToolAction">Jalankan</button>
-      </div>
-    </div>
-  </div>
-
-  <!-- SHEET TANDA TANGAN HD -->
-  <div id="sheetSign" class="sheet-backdrop">
-    <div class="sheet">
-      <div class="sheet-handle"></div>
-      <div class="sheet-header">
-        <button class="icon-btn-lg" data-close="sheetSign">←</button>
-        <span class="sheet-title">Tanda Tangan HD</span>
-        <span style="width:44px;"></span>
-      </div>
-      <div class="sig-pad-wrap"><canvas id="sigCanvas"></canvas></div>
-      <div class="row-ctrl">
-        <span>Tebal</span>
-        <button class="size-btn" data-size="2.5">S</button>
-        <button class="size-btn active" data-size="4.2">M</button>
-        <button class="size-btn" data-size="6.8">L</button>
-      </div>
-      <div class="row-ctrl" id="sigColors">
-        <span>Warna</span>
-        <button class="color-dot active" data-color="#0F172A" style="background:#0F172A;"></button>
-        <button class="color-dot" data-color="#1D4ED8" style="background:#1D4ED8;"></button>
-        <button class="color-dot" data-color="#621212" style="background:#621212;"></button>
-        <button class="color-dot" data-color="#DC2626" style="background:#DC2626;"></button>
-        <button class="custom-color-btn" data-pick-custom="sig">Kustom #</button>
-      </div>
-      <div class="sheet-actions">
-        <button class="btn-outline danger" id="btnClearSig">Hapus</button>
-        <button class="btn-primary" id="btnConfirmSig">Konfirmasi</button>
-      </div>
-    </div>
-  </div>
-
-  <!-- SHEET BENTUK -->
-  <div id="sheetShape" class="sheet-backdrop">
-    <div class="sheet">
-      <div class="sheet-handle"></div>
-      <div class="sheet-header">
-        <button class="icon-btn-lg" data-close="sheetShape">←</button>
-        <span class="sheet-title">Bentuk</span>
-        <span style="width:44px;"></span>
-      </div>
-      <div class="shape-grid">
-        <button class="shape-card" data-shape="rect">■</button>
-        <button class="shape-card" data-shape="circle">●</button>
-        <button class="shape-card" data-shape="cross">×</button>
-        <button class="shape-card" data-shape="check">✓</button>
-        <button class="shape-card" data-shape="dot">•</button>
-        <button class="shape-card" data-shape="line">−</button>
-      </div>
-      <div class="row-ctrl" id="shapeColors">
-        <span>Warna</span>
-        <button class="color-dot active" data-color="#1E3A8A" style="background:#1E3A8A;"></button>
-        <button class="color-dot" data-color="#0F172A" style="background:#0F172A;"></button>
-        <button class="color-dot" data-color="#DC2626" style="background:#DC2626;"></button>
-        <button class="color-dot" data-color="#15803D" style="background:#15803D;"></button>
-        <button class="custom-color-btn" data-pick-custom="shape">Kustom #</button>
-        <button class="eyedrop-btn" id="btnPickShapeEyedropper">Pipet</button>
-      </div>
-    </div>
-  </div>
-
-  <!-- SHEET TEKS + BG -->
-  <div id="sheetText" class="sheet-backdrop">
-    <div class="sheet">
-      <div class="sheet-handle"></div>
-      <div class="sheet-header">
-        <button class="icon-btn-lg" data-close="sheetText">←</button>
-        <span class="sheet-title" id="sheetTextTitle">Tambah Teks</span>
-        <span style="width:44px;"></span>
-      </div>
-      <textarea id="textInputBox" class="text-input-box" placeholder="Tulis teks Anda di sini..."></textarea>
-      <div class="row-ctrl" id="textColors">
-        <span>Teks</span>
-        <button class="color-dot active" data-color="#0F172A" style="background:#0F172A;"></button>
-        <button class="color-dot" data-color="#1D4ED8" style="background:#1D4ED8;"></button>
-        <button class="color-dot" data-color="#DC2626" style="background:#DC2626;"></button>
-        <button class="custom-color-btn" data-pick-custom="text">Kustom #</button>
-        <button class="eyedrop-btn" id="btnEyedropText">Pipet</button>
-      </div>
-      <div class="row-ctrl">
-        <label style="display:flex;align-items:center;gap:6px;cursor:pointer;">
-          <input type="checkbox" id="toggleBgCheck" style="width:22px;height:22px;" />
-          <span>Gunakan BG</span>
-        </label>
-      </div>
-      <div class="row-ctrl" id="bgColors">
-        <span>BG</span>
-        <button class="color-dot active" data-color="#FFFFFF" style="background:#FFFFFF;"></button>
-        <button class="color-dot" data-color="#FEF08A" style="background:#FEF08A;"></button>
-        <button class="color-dot" data-color="#DBEAFE" style="background:#DBEAFE;"></button>
-        <button class="custom-color-btn" data-pick-custom="bg">Kustom #</button>
-        <button class="eyedrop-btn" id="btnEyedropBg">Pipet</button>
-      </div>
-      <div class="sheet-actions">
-        <button class="btn-outline" data-close="sheetText">Batal</button>
-        <button class="btn-primary" id="btnConfirmText">Konfirmasi</button>
-      </div>
-    </div>
-  </div>
-
-  <!-- SHEET EDIT ITEM -->
-  <div id="sheetEditItem" class="sheet-backdrop">
-    <div class="sheet">
-      <div class="sheet-handle"></div>
-      <div class="sheet-header">
-        <span class="sheet-title" id="editItemTitle">Edit Warna Item</span>
-        <button class="icon-btn-lg" data-close="sheetEditItem">✕</button>
-      </div>
-      <div id="editTextWrap" style="display:none;">
-        <textarea id="editItemTextBox" class="text-input-box"></textarea>
-        <div class="row-ctrl">
-          <label style="display:flex;align-items:center;gap:6px;cursor:pointer;">
-            <input type="checkbox" id="editToggleBg" style="width:22px;height:22px;" />
-            <span>Gunakan BG</span>
+        <div class="login-options">
+          <label class="remember-label">
+            <input type="checkbox" id="chkRememberUser" />
+            <span>Simpan Username</span>
           </label>
+          <a href="#" class="forgot-link" id="linkForgotPwd">Lupa Password?</a>
         </div>
-        <div class="row-ctrl" id="editBgColors">
-          <span>BG</span>
-          <button class="color-dot" data-color="#FFFFFF" style="background:#FFFFFF;"></button>
-          <button class="color-dot" data-color="#FEF08A" style="background:#FEF08A;"></button>
-          <button class="color-dot" data-color="#DBEAFE" style="background:#DBEAFE;"></button>
-          <button class="custom-color-btn" data-pick-custom="editBg">Kustom #</button>
-          <button class="eyedrop-btn" id="btnEyedropEditBg">Pipet</button>
-        </div>
-      </div>
-      <div class="row-ctrl" id="editMainColors">
-        <span>Warna</span>
-        <button class="color-dot" data-color="#0F172A" style="background:#0F172A;"></button>
-        <button class="color-dot" data-color="#621212" style="background:#621212;"></button>
-        <button class="color-dot" data-color="#1D4ED8" style="background:#1D4ED8;"></button>
-        <button class="color-dot" data-color="#DC2626" style="background:#DC2626;"></button>
-        <button class="custom-color-btn" data-pick-custom="editMain">Kustom #</button>
-        <button class="eyedrop-btn" id="btnEyedropEditMain">Pipet</button>
-      </div>
-      <div class="sheet-actions">
-        <button class="btn-outline" data-close="sheetEditItem">Batal</button>
-        <button class="btn-primary" id="btnApplyEditItem">Terapkan</button>
+
+        <button type="button" class="btn-login" id="btnLogin">LOGIN</button>
       </div>
     </div>
-  </div>
 
-  <!-- MODAL CUSTOM COLOR PICKER -->
-  <div id="customColorModal" class="cp-backdrop">
-    <div class="cp-card">
-      <h3 class="cp-title">Pilih warna</h3>
-      <div class="cp-sv-wrap" id="cpSvWrap">
-        <canvas id="cpSvCanvas" width="320" height="210"></canvas>
-        <div class="cp-cursor" id="cpSvCursor"></div>
+    <div class="login-warehouse-bg">
+      <!-- Ilustrasi Gudang Biru Muda -->
+      <svg class="warehouse-svg" viewBox="0 0 420 170" fill="none">
+        <path d="M0 170L90 85L210 170H0Z" fill="#DCE8FA"/>
+        <rect x="118" y="68" width="46" height="44" fill="#CBDDF8"/>
+        <rect x="168" y="60" width="52" height="52" fill="#BFD5F7"/>
+        <rect x="224" y="72" width="44" height="40" fill="#D2E2FA"/>
+        <rect x="96" y="108" width="60" height="58" fill="#B6CDF5"/>
+        <rect x="160" y="104" width="68" height="62" fill="#A9C4F2"/>
+        <rect x="232" y="108" width="58" height="58" fill="#BDD2F6"/>
+        <rect x="122" y="78" width="22" height="12" fill="#9BB8EA" rx="2"/>
+        <rect x="330" y="34" width="76" height="134" stroke="#9BB8EA" stroke-width="6"/>
+        <line x1="330" y1="78" x2="406" y2="78" stroke="#9BB8EA" stroke-width="5"/>
+        <line x1="330" y1="122" x2="406" y2="122" stroke="#9BB8EA" stroke-width="5"/>
+        <rect x="342" y="48" width="24" height="27" fill="#C4D8F8"/>
+        <rect x="372" y="48" width="24" height="27" fill="#D5E4FA"/>
+        <rect x="346" y="92" width="44" height="27" fill="#BFD5F7"/>
+      </svg>
+      <div class="login-footer">
+        <div class="ver-pill">V1.6</div>
+        <div>Original Tanda Tangan WH</div>
+        <div>2026</div>
       </div>
-      <div class="cp-hue-wrap" id="cpHueWrap">
-        <div class="cp-hue-thumb" id="cpHueThumb"></div>
-      </div>
-      <div class="cp-hex-row">
-        <div class="cp-preview" id="cpPreview"></div>
-        <div class="cp-input-box">
-          <span class="cp-input-label">#RRGGBB</span>
-          <input type="text" id="cpHexInput" maxlength="7" value="#621212" />
+    </div>
+  </section>
+
+  <!-- ================= SCREEN 2: HALAMAN UTAMA (SEMUA MENU / LEBIH) ================= -->
+  <section id="screenMain" class="screen">
+    <header class="app-header">
+      <div class="header-left">
+        <div>
+          <div class="header-brand-title">Original Tanda Tangan WH</div>
+          <div class="header-user-badge" id="headerUserInfo">Halo, User</div>
         </div>
       </div>
-      <div class="cp-actions">
-        <button class="cp-btn" id="cpCancelBtn">Batal</button>
-        <button class="cp-btn" id="cpOkBtn">Oke</button>
+      <div class="header-actions">
+        <button class="btn-header" id="btnTopManageUsers" style="display:none;">Manajemen User</button>
+        <button class="btn-header logout" id="btnLogout">LOGOUT</button>
       </div>
-    </div>
-  </div>
+    </header>
 
-  <!-- SHEET OPSI SIMPAN -->
-  <div id="sheetSaveMode" class="sheet-backdrop">
-    <div class="sheet">
-      <div class="sheet-handle"></div>
-      <div class="sheet-header">
-        <span class="sheet-title">Pilih Cara Simpan PDF</span>
-        <button class="icon-btn-lg" data-close="sheetSaveMode">✕</button>
+    <main class="main-content">
+      <div id="superadminBanner" class="superadmin-banner">
+        <div>
+          <div style="font-size:14px;font-weight:800;color:#0a3c9e;">Panel Superadmin</div>
+          <div style="font-size:12px;color:#334155;">Kelola akun & kunci fitur per user atau sekaligus.</div>
+        </div>
+        <button class="btn-manage-users" id="btnOpenUserMgmt">Manajemen User</button>
       </div>
-      <button class="save-option-card primary-card" id="btnSaveOverwrite">
-        <div style="font-size:16px;font-weight:800;color:#1D4ED8;">Timpa File Asli</div>
-        <div style="font-size:13.5px;color:#334155;margin-top:3px;">Ganti isi dokumen yang sedang dibuka di riwayat & unduhan.</div>
-      </button>
-      <button class="save-option-card" id="btnSaveAsNew">
-        <div style="font-size:16px;font-weight:800;color:#0F172A;">Simpan Baru</div>
-        <div style="font-size:13.5px;color:#475569;margin-top:3px;">Buat salinan PDF baru (otomatis diberi akhiran _WH_Signed.pdf).</div>
-      </button>
-    </div>
-  </div>
 
-  <!-- SHEET INFO -->
-  <div id="sheetInfo" class="sheet-backdrop">
-    <div class="sheet">
-      <div class="sheet-handle"></div>
-      <div class="sheet-header">
-        <span class="sheet-title">Tentang Aplikasi</span>
-        <button class="icon-btn-lg" data-close="sheetInfo">✕</button>
+      <div class="section-head">
+        <h2 class="section-title">Semua Menu / Lebih</h2>
+        <span class="section-sub" id="activeFeatureCount">18 Fitur</span>
       </div>
-      <div class="info-box">
-        <div><b>Nama Aplikasi:</b> Original Tandatangan WH</div>
-        <div><b>Versi:</b> 1.4.0</div>
-        <div><b>Tanggal Pembuatan:</b> 18 Desember 2026</div>
-        <div><b>Pembuat Aplikasi:</b> ItsRe ( Muhamad Riswan Riswandi )</div>
+
+      <div class="tools-grid" id="mainToolsGrid"></div>
+    </main>
+  </section>
+
+  <!-- ================= SCREEN 3: MANAJEMEN USER (LIST AKUN) ================= -->
+  <section id="screenUserMgmt" class="screen">
+    <header class="app-header">
+      <div class="header-left">
+        <button class="btn-header" id="btnBackToMain">← Kembali</button>
+        <div>
+          <div class="header-brand-title">Manajemen User</div>
+          <div class="header-user-badge">Khusus Superadmin</div>
+        </div>
+      </div>
+    </header>
+
+    <main class="main-content">
+      <div class="user-toolbar">
+        <div>
+          <div style="font-size:15.5px;font-weight:800;">Daftar Akun</div>
+          <div style="font-size:12px;color:#64748b;" id="totalUsersLabel">2 akun terdaftar</div>
+        </div>
+        <button class="btn-primary-sm" id="btnAddUser">+ Buat User Baru</button>
+      </div>
+
+      <div id="userListContainer"></div>
+    </main>
+
+    <div class="bulk-bar" id="bulkBar">
+      <button class="btn-bulk" id="btnBulkEdit">Edit 0 User Sekaligus</button>
+    </div>
+  </section>
+
+  <!-- ================= SCREEN 4: FORM BUAT / EDIT / BULK EDIT USER ================= -->
+  <section id="screenUserForm" class="screen">
+    <header class="app-header">
+      <div class="header-left">
+        <button class="btn-header" id="btnBackToUserList">← Batal</button>
+        <div>
+          <div class="header-brand-title" id="userFormTitle">Buat User Baru</div>
+          <div class="header-user-badge" id="userFormSubtitle">Atur akun dan hak akses fitur</div>
+        </div>
+      </div>
+    </header>
+
+    <main class="main-content">
+      <div class="form-card" id="accountFieldsCard">
+        <label class="field-label">Username</label>
+        <input type="text" id="formUsername" class="field-input" placeholder="Masukkan username" />
+
+        <label class="field-label">Password</label>
+        <input type="text" id="formPassword" class="field-input" placeholder="Masukkan password" />
+
+        <label class="field-label">Role</label>
+        <select id="formRole" class="field-select">
+          <option value="User Biasa">User Biasa</option>
+          <option value="Superadmin">Superadmin</option>
+        </select>
+      </div>
+
+      <div class="form-card">
+        <div class="toggle-list-head">
+          <div>
+            <div style="font-size:15px;font-weight:800;">Akses Fitur Menu</div>
+            <div style="font-size:12px;color:#64748b;">ON = Terbuka, OFF = Terkunci (Grayscale)</div>
+          </div>
+          <div style="display:flex;gap:6px;">
+            <button type="button" class="btn-mini edit" id="btnAllOn">ON Semua</button>
+            <button type="button" class="btn-mini del" id="btnAllOff">OFF Semua</button>
+          </div>
+        </div>
+        <div id="featureTogglesContainer"></div>
+      </div>
+
+      <div class="form-actions">
+        <button type="button" class="btn-outline" id="btnCancelUserForm">Batal</button>
+        <button type="button" class="btn-save" id="btnSaveUserForm">Simpan Perubahan</button>
+      </div>
+    </main>
+  </section>
+
+  <!-- ================= MODAL POPUP FITUR TERKUNCI / INFO ================= -->
+  <div id="modalLocked" class="modal-backdrop">
+    <div class="modal-card">
+      <div class="modal-ico" id="modalIco">🔒</div>
+      <h3 class="modal-title" id="modalTitle">Fitur Terkunci</h3>
+      <p class="modal-msg" id="modalMsg">Untuk membuka fitur ini Hubungi Superadmin</p>
+      <div class="modal-btns">
+        <button class="btn-wa" id="btnModalWA">Hubungi Superadmin</button>
+        <button class="btn-outline" id="btnModalClose" style="width:100%;">Tutup</button>
       </div>
     </div>
   </div>
@@ -548,782 +763,454 @@
   <div id="toast" class="toast"></div>
 
   <script>
-    if (window.pdfjsLib) {
-      pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
-    }
+    const WA_NUMBER = '6285693372733';
+    const KEY_USERS = 'wh_app_users_v1';
+    const KEY_SESSION_LOGIN = 'isLoggedIn';
+    const KEY_SESSION_USER = 'currentUser';
+    const KEY_SAVED_USERNAME = 'wh_saved_username';
+    const KEY_REMEMBER_FLAG = 'wh_remember_username';
 
-    const META_KEY = 'wh_sign_meta_v6';
-    const DB_NAME = 'wh_sign_db_v6';
-    const STORE_NAME = 'pdfs';
-
-    let db = null, currentPdfBytes = null, currentFileName = 'dokumen.pdf', currentEditCount = 0;
-    let pageBoxes = [], drawCanvases = [], annotations = [], undoStack = [], redoStack = [];
-    let zoomScale = 1, selectedAnnoId = null, editingAnnoId = null, drawMode = false, activeToolAction = null;
-
-    let sigColor = '#0F172A', textMode = 'text', textColor = '#0F172A', bgColor = '#FFFFFF', shapeColor = '#1E3A8A';
-    let editMainColor = '#0F172A', editBgColor = '#FFFFFF';
-    let eyedropTarget = null, selectMode = false, selectedNames = new Set();
-
-    const $ = id => document.getElementById(id);
-    const containerEl = $('pdfPagesContainer');
-
-    const TOOLS_18 = [
-      { id: 'img_to_pdf', title: 'Image to', sub: 'Convert Image to PDF', ico: '🖼', bg: '#EFF6FF', fg: '#2563EB' },
-      { id: 'pdf_to_doc', title: 'PDF to DOC', sub: 'Convert PDF to DOCX', ico: '📄', bg: '#FEF2F2', fg: '#DC2626' },
-      { id: 'text_editor', title: 'Text Editor', sub: 'Edit PDF text', ico: '✎', bg: '#EFF6FF', fg: '#1D4ED8' },
-      { id: 'draw_mark', title: 'Draw & Mark', sub: 'Draw and annotate', ico: '🖌', bg: '#F3E8FF', fg: '#7E22CE' },
-      { id: 'image_tools', title: 'Image Tools', sub: 'Add and edit images', ico: '🌄', bg: '#E0F2FE', fg: '#0284C7' },
-      { id: 'resize_img', title: 'Resize', sub: 'Resize images', ico: '⤢', bg: '#E0F2FE', fg: '#0369A1' },
-      { id: 'compress_img', title: 'Compress Image', sub: 'Reduce image size', ico: '↕', bg: '#DCFCE7', fg: '#15803D' },
-      { id: 'compress_pdf', title: 'Compress', sub: 'Reduce PDF size', ico: '🗜', bg: '#DCFCE7', fg: '#166534' },
-      { id: 'delete_pages', title: 'Delete', sub: 'Remove PDF pages', ico: '🗑', bg: '#FFE4E6', fg: '#BE123C' },
-      { id: 'merge_pdf', title: 'Merge', sub: 'Combine PDFs', ico: '+', bg: '#EFF6FF', fg: '#2563EB' },
-      { id: 'split_pdf', title: 'Split', sub: 'Split PDF pages', ico: '⑂', bg: '#F3E8FF', fg: '#6D28D9' },
-      { id: 'crop_pdf', title: 'Crop', sub: 'Crop PDF pages', ico: '✂', bg: '#FEF3C7', fg: '#B45309' },
-      { id: 'fill_sign', title: 'Fill & Sign', sub: 'Forms and sign', ico: '✍', bg: '#DBEAFE', fg: '#1E40AF' },
-      { id: 'extract_pages', title: 'Extract', sub: 'Extract pages', ico: '⧉', bg: '#DCFCE7', fg: '#15803D' },
-      { id: 'html_to_pdf', title: 'HTML to', sub: 'Convert HTML to PDF', ico: '</>', bg: '#FCE7F3', fg: '#BE185D' },
-      { id: 'unlock_pdf', title: 'Unlock PDF', sub: 'Remove password', ico: '🔓', bg: '#FEF3C7', fg: '#92400E' },
-      { id: 'page_manager', title: 'Page Manager', sub: 'Manage PDF pages', ico: '▦', bg: '#EDE9FE', fg: '#5B21B6' },
-      { id: 'recent_files', title: 'Recent Files', sub: 'View recent PDFs', ico: '🕒', bg: '#E0F2FE', fg: '#0369A1' }
+    const ALL_FEATURES = [
+      { id: 'img_to_pdf', name: 'Image to PDF', sub: 'Convert Image to PDF', ico: '🖼️', bg: '#eff6ff', fg: '#2563eb' },
+      { id: 'pdf_to_docx', name: 'PDF to DOCX', sub: 'Convert PDF to DOCX', ico: '📄', bg: '#fef2f2', fg: '#dc2626' },
+      { id: 'text_editor', name: 'Text Editor', sub: 'Edit PDF text', ico: '✏️', bg: '#eff6ff', fg: '#1d4ed8' },
+      { id: 'draw_mark', name: 'Draw & Mark', sub: 'Draw and annotate', ico: '🖌️', bg: '#f3e8ff', fg: '#7e22ce' },
+      { id: 'image_tools', name: 'Image Tools', sub: 'Add and edit images', ico: '🌄', bg: '#e0f2fe', fg: '#0284c7' },
+      { id: 'resize', name: 'Resize', sub: 'Resize images', ico: '⤢', bg: '#e0f2fe', fg: '#0369a1' },
+      { id: 'compress_img', name: 'Compress Image', sub: 'Reduce image size', ico: '↕️', bg: '#dcfce7', fg: '#15803d' },
+      { id: 'compress_pdf', name: 'Compress', sub: 'Reduce PDF file size', ico: '🗜️', bg: '#dcfce7', fg: '#166534' },
+      { id: 'delete_pages', name: 'Delete', sub: 'Remove pages', ico: '🗑️', bg: '#ffe4e6', fg: '#be123c' },
+      { id: 'merge', name: 'Merge', sub: 'Merge PDFs', ico: '➕', bg: '#eff6ff', fg: '#2563eb' },
+      { id: 'split', name: 'Split', sub: 'Split PDF pages', ico: '⑂', bg: '#f3e8ff', fg: '#6d28d9' },
+      { id: 'crop', name: 'Crop', sub: 'Crop PDF pages', ico: '✂️', bg: '#fef3c7', fg: '#b45309' },
+      { id: 'fill_sign', name: 'Fill & Sign', sub: 'Forms and sign', ico: '✍️', bg: '#dbeafe', fg: '#1e40af' },
+      { id: 'extract', name: 'Extract', sub: 'Extract pages', ico: '⧉', bg: '#dcfce7', fg: '#15803d' },
+      { id: 'html_to_pdf', name: 'HTML to PDF', sub: 'Convert HTML', ico: '🌐', bg: '#fce7f3', fg: '#be185d' },
+      { id: 'unlock_pdf', name: 'Unlock PDF', sub: 'Remove password', ico: '🔓', bg: '#fef3c7', fg: '#92400e' },
+      { id: 'page_manager', name: 'Page Manager', sub: 'Manage pages', ico: '▦', bg: '#ede9fe', fg: '#5b21b6' },
+      { id: 'recent_files', name: 'Recent Files', sub: 'View recent PDFs', ico: '🕒', bg: '#e0f2fe', fg: '#0369a1' }
     ];
 
-    function renderToolsGrid18() {
-      $('toolsGrid18').innerHTML = TOOLS_18.map(t => `
-        <button class="tool-card" data-tool18="${t.id}">
-          <div class="tool-card-ico" style="background:${t.bg};color:${t.fg};">${t.ico}</div>
-          <div class="tool-card-title">${t.title}</div>
-          <div class="tool-card-sub">${t.sub}</div>
-        </button>
-      `).join('');
-      document.querySelectorAll('[data-tool18]').forEach(btn => btn.addEventListener('click', () => handleTool18(btn.dataset.tool18)));
+    const $ = id => document.getElementById(id);
+
+    function defaultFeaturesMap(enabled = true) {
+      const m = {};
+      ALL_FEATURES.forEach(f => { m[f.id] = enabled; });
+      return m;
+    }
+
+    function initUsersIfEmpty() {
+      let users = [];
+      try { users = JSON.parse(localStorage.getItem(KEY_USERS) || '[]'); } catch (_) {}
+      if (!Array.isArray(users) || !users.length) {
+        users = [
+          {
+            username: 'Superadmin',
+            password: 'ItsRe123',
+            role: 'Superadmin',
+            features: defaultFeaturesMap(true)
+          },
+          {
+            username: 'milko',
+            password: '99123',
+            role: 'User Biasa',
+            features: defaultFeaturesMap(true)
+          }
+        ];
+        localStorage.setItem(KEY_USERS, JSON.stringify(users));
+      }
+      return users;
+    }
+
+    function getUsers() { return initUsersIfEmpty(); }
+    function saveUsers(users) { localStorage.setItem(KEY_USERS, JSON.stringify(users)); }
+
+    function getCurrentUserObj() {
+      const uname = localStorage.getItem(KEY_SESSION_USER);
+      if (!uname) return null;
+      return getUsers().find(u => u.username === uname) || null;
     }
 
     function showToast(msg) {
-      const t = $('toast'); t.textContent = msg; t.classList.add('show');
-      clearTimeout(window._t); window._t = setTimeout(() => t.classList.remove('show'), 2400);
-    }
-    function ensurePdfName(name) { return ((name || 'dokumen').replace(/\.pdf$/i, '').trim() || 'dokumen') + '.pdf'; }
-    function syncGroupDots(groupId, activeColor) {
-      document.querySelectorAll(`#${groupId} .color-dot`).forEach(dot => dot.classList.toggle('active', dot.dataset.color.toUpperCase() === (activeColor || '').toUpperCase()));
-    }
-    function syncAllColorDots() {
-      ['sigColors','shapeColors','textColors','bgColors','editMainColors','editBgColors'].forEach(id => {
-        const val = id === 'sigColors' ? sigColor : id === 'shapeColors' ? shapeColor : id === 'textColors' ? textColor : id === 'bgColors' ? bgColor : id === 'editMainColors' ? editMainColor : editBgColor;
-        syncGroupDots(id, val);
-      });
-    }
-
-    /* CUSTOM COLOR PICKER */
-    let cpTarget = null, cpH = 0, cpS = 0.82, cpV = 0.38;
-    const cpSvCanvas = $('cpSvCanvas'), cpSvCtx = cpSvCanvas.getContext('2d');
-    function hsvToHex(h, s, v) {
-      const f = (n, k = (n + h / 60) % 6) => v - v * s * Math.max(Math.min(k, 4 - k, 1), 0);
-      return '#' + [f(5), f(3), f(1)].map(x => Math.round(x * 255).toString(16).padStart(2, '0')).join('').toUpperCase();
-    }
-    function hexToHsv(hex) {
-      const c = hex.replace('#', '');
-      if (c.length !== 6) return { h: 0, s: 0.8, v: 0.4 };
-      const r = parseInt(c.slice(0,2),16)/255, g = parseInt(c.slice(2,4),16)/255, b = parseInt(c.slice(4,6),16)/255;
-      const max = Math.max(r,g,b), min = Math.min(r,g,b), d = max - min;
-      let h = 0;
-      if (d !== 0) h = max === r ? ((g-b)/d + (g<b?6:0))*60 : max === g ? ((b-r)/d + 2)*60 : ((r-g)/d + 4)*60;
-      return { h, s: max === 0 ? 0 : d/max, v: max };
-    }
-    function renderCp() {
-      const w = cpSvCanvas.width, h = cpSvCanvas.height;
-      cpSvCtx.fillStyle = `hsl(${cpH}, 100%, 50%)`; cpSvCtx.fillRect(0,0,w,h);
-      const wg = cpSvCtx.createLinearGradient(0,0,w,0); wg.addColorStop(0,'#fff'); wg.addColorStop(1,'rgba(255,255,255,0)'); cpSvCtx.fillStyle = wg; cpSvCtx.fillRect(0,0,w,h);
-      const bg = cpSvCtx.createLinearGradient(0,0,0,h); bg.addColorStop(0,'rgba(0,0,0,0)'); bg.addColorStop(1,'#000'); cpSvCtx.fillStyle = bg; cpSvCtx.fillRect(0,0,w,h);
-      $('cpSvCursor').style.left = (cpS*100)+'%'; $('cpSvCursor').style.top = ((1-cpV)*100)+'%';
-      $('cpHueThumb').style.left = (cpH/360*100)+'%';
-      const hex = hsvToHex(cpH,cpS,cpV); $('cpPreview').style.background = hex; $('cpHexInput').value = hex;
-    }
-    function openCustomColorPicker(target) {
-      cpTarget = target;
-      const cur = target==='sig'?sigColor:target==='shape'?shapeColor:target==='text'?textColor:target==='bg'?bgColor:target==='editBg'?editBgColor:editMainColor;
-      const hsv = hexToHsv(cur); cpH=hsv.h; cpS=hsv.s; cpV=hsv.v; $('customColorModal').classList.add('open'); renderCp();
-    }
-    function bindDrag(el, cb) {
-      let down = false;
-      const run = e => { const r = el.getBoundingClientRect(); cb(Math.max(0,Math.min(1,(e.clientX-r.left)/r.width)), Math.max(0,Math.min(1,(e.clientY-r.top)/r.height))); };
-      el.addEventListener('pointerdown', e => { down=true; el.setPointerCapture(e.pointerId); run(e); });
-      el.addEventListener('pointermove', e => { if (down) run(e); });
-      el.addEventListener('pointerup', () => { down=false; });
-    }
-    bindDrag($('cpSvWrap'), (rx,ry) => { cpS=rx; cpV=1-ry; renderCp(); });
-    bindDrag($('cpHueWrap'), rx => { cpH=rx*360; renderCp(); });
-    $('cpHexInput').addEventListener('input', e => { if (/^#[0-9A-Fa-f]{6}$/.test(e.target.value.trim())) { const hsv=hexToHsv(e.target.value.trim()); cpH=hsv.h; cpS=hsv.s; cpV=hsv.v; renderCp(); } });
-    $('cpCancelBtn').addEventListener('click', () => $('customColorModal').classList.remove('open'));
-    $('cpOkBtn').addEventListener('click', () => {
-      const hex = hsvToHex(cpH,cpS,cpV);
-      if (cpTarget==='sig') sigColor=hex; else if (cpTarget==='shape') shapeColor=hex; else if (cpTarget==='text') textColor=hex;
-      else if (cpTarget==='bg') { bgColor=hex; $('toggleBgCheck').checked=true; }
-      else if (cpTarget==='editBg') { editBgColor=hex; $('editToggleBg').checked=true; }
-      else editMainColor=hex;
-      syncAllColorDots(); $('customColorModal').classList.remove('open'); showToast('Warna: '+hex);
-    });
-    document.querySelectorAll('[data-pick-custom]').forEach(b => b.addEventListener('click', () => openCustomColorPicker(b.dataset.pickCustom)));
-
-    /* DB & STORAGE */
-    function openDb() {
-      return new Promise(resolve => {
-        if (db) return resolve(db);
-        const req = indexedDB.open(DB_NAME, 1);
-        req.onupgradeneeded = () => req.result.createObjectStore(STORE_NAME);
-        req.onsuccess = () => { db = req.result; resolve(db); };
-        req.onerror = () => resolve(null);
-      });
-    }
-    async function savePdfBlob(name, bytes) {
-      const d = await openDb(); if (!d) return;
-      d.transaction(STORE_NAME, 'readwrite').objectStore(STORE_NAME).put(bytes.slice(), ensurePdfName(name));
-    }
-    async function getPdfBlob(name) {
-      const d = await openDb(); if (!d) return null;
-      return new Promise(resolve => {
-        const req = d.transaction(STORE_NAME, 'readonly').objectStore(STORE_NAME).get(ensurePdfName(name));
-        req.onsuccess = () => resolve(req.result ? new Uint8Array(req.result) : null);
-        req.onerror = () => resolve(null);
-      });
-    }
-    async function deletePdfBlob(name) {
-      const d = await openDb(); if (!d) return;
-      d.transaction(STORE_NAME, 'readwrite').objectStore(STORE_NAME).delete(ensurePdfName(name));
+      const t = $('toast');
+      t.textContent = msg;
+      t.classList.add('show');
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => t.classList.remove('show'), 2200);
     }
 
     function showScreen(id) {
-      document.querySelectorAll('.app-screen').forEach(s => s.classList.remove('active'));
+      document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
       $(id).classList.add('active');
-      if (id === 'screenList') renderHistory();
-    }
-    function openSheet(id) { syncAllColorDots(); $(id).classList.add('open'); }
-    function closeSheet(id) { $(id).classList.remove('open'); }
-    document.querySelectorAll('[data-go]').forEach(b => b.addEventListener('click', () => showScreen(b.dataset.go)));
-    document.querySelectorAll('[data-close]').forEach(b => b.addEventListener('click', () => closeSheet(b.dataset.close)));
-    document.querySelectorAll('[data-open-more]').forEach(b => b.addEventListener('click', () => openSheet('sheetMore')));
-    document.querySelectorAll('[data-open-info]').forEach(b => b.addEventListener('click', () => { closeSheet('sheetMore'); openSheet('sheetInfo'); }));
-    document.querySelectorAll('.sheet-backdrop').forEach(bd => bd.addEventListener('click', e => { if (e.target === bd) bd.classList.remove('open'); }));
-
-    function loadMeta() { try { return JSON.parse(localStorage.getItem(META_KEY) || '[]'); } catch { return []; } }
-    function saveMeta(list) { localStorage.setItem(META_KEY, JSON.stringify(list.slice(0, 60))); }
-    function recordMeta(name, bytesLen, edits) {
-      const pdfName = ensurePdfName(name);
-      const list = loadMeta().filter(x => x.name !== pdfName);
-      list.unshift({ name: pdfName, size: Math.max(1, Math.round(bytesLen/1024))+' KB', edits, time: new Date().toLocaleDateString('id-ID',{day:'2-digit',month:'short',year:'numeric'}) });
-      saveMeta(list);
+      window.scrollTo(0, 0);
     }
 
-    function uint8ToBase64(bytes) {
-      let binary = ''; const chunk = 0x8000;
-      for (let i = 0; i < bytes.length; i += chunk) binary += String.fromCharCode.apply(null, bytes.subarray(i, i+chunk));
-      return btoa(binary);
-    }
-
-    async function exportBytesToDevice(bytes, fileName, mime = 'application/pdf', shareFirst = false) {
-      await savePdfBlob(fileName, bytes);
-      if (mime === 'application/pdf') recordMeta(fileName, bytes.byteLength, currentEditCount);
-      const cap = window.Capacitor;
-      if (shareFirst && cap && cap.Plugins && cap.Plugins.Filesystem && cap.Plugins.Share) {
-        try {
-          const saved = await cap.Plugins.Filesystem.writeFile({ path: fileName, data: uint8ToBase64(bytes), directory: 'CACHE' });
-          await cap.Plugins.Share.share({ title: fileName, url: saved.uri, dialogTitle: 'Bagikan File' });
-          return;
-        } catch (_) {}
+    /* ================= LOGIN & LOGOUT ================= */
+    function loadSavedUsername() {
+      const remembered = localStorage.getItem(KEY_REMEMBER_FLAG) === 'true';
+      $('chkRememberUser').checked = remembered;
+      if (remembered) {
+        $('loginUsername').value = localStorage.getItem(KEY_SAVED_USERNAME) || '';
       }
-      const url = URL.createObjectURL(new Blob([bytes], { type: mime }));
-      const a = document.createElement('a'); a.href = url; a.download = fileName; a.click(); URL.revokeObjectURL(url);
-      showToast('Tersimpan: ' + fileName);
     }
 
-    async function sharePdfFiles(filesMeta) {
-      const prepared = [];
-      for (const item of filesMeta) {
-        const pdfName = ensurePdfName(item.name);
-        const bytes = item.bytes || await getPdfBlob(pdfName);
-        if (bytes) prepared.push({ name: pdfName, bytes });
+    $('btnTogglePwd').addEventListener('click', () => {
+      const input = $('loginPassword');
+      const isPwd = input.type === 'password';
+      input.type = isPwd ? 'text' : 'password';
+      $('eyeIcon').innerHTML = isPwd
+        ? '<path d="M17.94 17.94A10.94 10.94 0 0 1 12 20c-7 0-11-8-11-8a21.8 21.8 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a21.8 21.8 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/>'
+        : '<path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/>';
+    });
+
+    $('btnLogin').addEventListener('click', () => {
+      const uname = $('loginUsername').value.trim();
+      const pwd = $('loginPassword').value;
+      const users = getUsers();
+      const found = users.find(u => u.username === uname && u.password === pwd);
+
+      if (!found) {
+        $('loginError').classList.add('show');
+        return;
       }
-      if (!prepared.length) { showToast('File PDF tidak ditemukan'); return; }
-      const cap = window.Capacitor;
-      if (cap && cap.Plugins && cap.Plugins.Filesystem && cap.Plugins.Share) {
-        try {
-          const uris = [];
-          for (const f of prepared) {
-            const saved = await cap.Plugins.Filesystem.writeFile({ path: f.name, data: uint8ToBase64(f.bytes), directory: 'CACHE' });
-            uris.push(saved.uri);
-          }
-          await cap.Plugins.Share.share(uris.length===1 ? { title: prepared[0].name, url: uris[0], dialogTitle: 'Bagikan PDF' } : { title: 'Dokumen PDF WH', files: uris, dialogTitle: 'Bagikan PDF' });
-          return;
-        } catch (_) {}
+
+      $('loginError').classList.remove('show');
+      if ($('chkRememberUser').checked) {
+        localStorage.setItem(KEY_REMEMBER_FLAG, 'true');
+        localStorage.setItem(KEY_SAVED_USERNAME, uname);
+      } else {
+        localStorage.setItem(KEY_REMEMBER_FLAG, 'false');
+        localStorage.removeItem(KEY_SAVED_USERNAME);
       }
-      const files = prepared.map(f => new File([f.bytes], f.name, { type: 'application/pdf' }));
-      if (navigator.canShare && navigator.canShare({ files })) await navigator.share({ files, title: files[0].name });
-      else { files.forEach(f => exportBytesToDevice(f.bytes || new Uint8Array(), f.name, 'application/pdf', false)); }
+
+      localStorage.setItem(KEY_SESSION_LOGIN, 'true');
+      localStorage.setItem(KEY_SESSION_USER, found.username);
+      $('loginPassword').value = '';
+      enterMainScreen();
+    });
+
+    $('loginPassword').addEventListener('keydown', e => {
+      if (e.key === 'Enter') $('btnLogin').click();
+    });
+
+    $('linkForgotPwd').addEventListener('click', e => {
+      e.preventDefault();
+      const uname = $('loginUsername').value.trim();
+      if (!uname) {
+        $('loginError').textContent = 'Isi Username terlebih dahulu untuk reset password';
+        $('loginError').classList.add('show');
+        $('loginUsername').focus();
+        return;
+      }
+      $('loginError').textContent = 'Username atau Password salah';
+      $('loginError').classList.remove('show');
+      const msg = `Halo Superadmin, saya lupa password akun saya. Username saya: ${uname}. Bisa dibantu reset passwordnya? Terima kasih.`;
+      window.open(`https://wa.me/${WA_NUMBER}?text=${encodeURIComponent(msg)}`, '_blank');
+    });
+
+    $('btnLogout').addEventListener('click', () => {
+      localStorage.removeItem(KEY_SESSION_LOGIN);
+      localStorage.removeItem(KEY_SESSION_USER);
+      loadSavedUsername();
+      $('loginError').classList.remove('show');
+      showScreen('screenLogin');
+    });
+
+    /* ================= HALAMAN UTAMA (SEMUA MENU) ================= */
+    function enterMainScreen() {
+      const user = getCurrentUserObj();
+      if (!user) {
+        localStorage.removeItem(KEY_SESSION_LOGIN);
+        localStorage.removeItem(KEY_SESSION_USER);
+        showScreen('screenLogin');
+        return;
+      }
+
+      const isSuper = user.role === 'Superadmin';
+      $('headerUserInfo').textContent = `${user.username} • ${user.role}`;
+      $('btnTopManageUsers').style.display = isSuper ? 'inline-block' : 'none';
+      $('superadminBanner').classList.toggle('show', isSuper);
+
+      renderMainTools(user);
+      showScreen('screenMain');
     }
 
-    function updateSelectBar() {
-      $('normalHeaderActions').style.display = selectMode ? 'none' : 'flex';
-      $('selectHeaderActions').style.display = selectMode ? 'flex' : 'none';
-    }
-    function renderHistory() {
-      const list = loadMeta(), box = $('historyList');
-      if (!list.length) { box.innerHTML = '<div style="text-align:center;color:#475569;font-size:15px;padding:28px 12px;">Belum ada dokumen tersimpan.</div>'; return; }
-      box.innerHTML = list.map(item => {
-        const checked = selectedNames.has(item.name);
-        return `<div class="doc-card ${checked?'selected':''}" data-name="${encodeURIComponent(item.name)}">
-          ${selectMode?`<input type="checkbox" class="doc-check" ${checked?'checked':''}/>`:''}
-          <div class="doc-info"><div class="doc-name">${item.name}</div><div class="doc-meta">${item.edits} Editan • ${item.size} • ${item.time}</div></div>
-          <button class="doc-share-btn" data-share-name="${encodeURIComponent(item.name)}">PDF</button>
-        </div>`;
+    function renderMainTools(user) {
+      const grid = $('mainToolsGrid');
+      const isSuper = user.role === 'Superadmin';
+      let unlockedCount = 0;
+
+      grid.innerHTML = ALL_FEATURES.map(f => {
+        const isAllowed = isSuper ? true : (user.features && user.features[f.id] !== false);
+        if (isAllowed) unlockedCount++;
+        return `
+          <button type="button" class="tool-card ${isAllowed ? '' : 'locked'}" data-fid="${f.id}">
+            <span class="lock-badge">🔒</span>
+            <div class="tool-card-ico" style="background:${f.bg};color:${f.fg};">${f.ico}</div>
+            <div class="tool-card-title">${f.name}</div>
+            <div class="tool-card-sub">${f.sub}</div>
+          </button>
+        `;
       }).join('');
-      box.querySelectorAll('.doc-card').forEach(card => {
-        const name = decodeURIComponent(card.dataset.name);
-        card.addEventListener('click', async e => {
-          if (e.target.dataset.shareName) return;
-          if (selectMode) { selectedNames.has(name)?selectedNames.delete(name):selectedNames.add(name); renderHistory(); return; }
-          const bytes = await getPdfBlob(name);
-          if (!bytes) { showToast('Pilih ulang file PDF asli'); return; }
-          await loadPdfIntoEditor(bytes, name);
+
+      $('activeFeatureCount').textContent = `${unlockedCount}/${ALL_FEATURES.length} Aktif`;
+
+      grid.querySelectorAll('.tool-card').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const fid = btn.dataset.fid;
+          const feat = ALL_FEATURES.find(x => x.id === fid);
+          const allowed = isSuper ? true : (user.features && user.features[fid] !== false);
+
+          if (!allowed) {
+            openLockedModal(feat.name, user.username);
+          } else {
+            openFeatureInfoModal(feat.name, feat.sub);
+          }
         });
       });
-      box.querySelectorAll('[data-share-name]').forEach(btn => btn.addEventListener('click', async e => { e.stopPropagation(); await sharePdfFiles([{ name: decodeURIComponent(btn.dataset.shareName) }]); }));
     }
 
-    $('btnToggleSelect').addEventListener('click', () => { selectMode=true; selectedNames.clear(); updateSelectBar(); renderHistory(); });
-    $('btnCancelSelect').addEventListener('click', () => { selectMode=false; selectedNames.clear(); updateSelectBar(); renderHistory(); });
-    $('btnDeleteSelected').addEventListener('click', async () => {
-      for (const n of selectedNames) await deletePdfBlob(n);
-      saveMeta(loadMeta().filter(x => !selectedNames.has(x.name)));
-      selectedNames.clear(); selectMode=false; updateSelectBar(); renderHistory(); showToast('Dihapus');
-    });
-    $('btnShareSelected').addEventListener('click', async () => { if (!selectedNames.size) return showToast('Pilih minimal 1 file'); await sharePdfFiles([...selectedNames].map(name => ({ name }))); });
-
-    ['btnPickPdfHome','btnPickPdfList','btnPickPdfSoft'].forEach(id => $(id).addEventListener('click', () => $('pdfFileInput').click()));
-    $('btnBackList').addEventListener('click', () => showScreen('screenList'));
-    $('pdfFileInput').addEventListener('change', async e => {
-      const f = e.target.files[0]; if (!f) return;
-      const bytes = new Uint8Array(await f.arrayBuffer());
-      await savePdfBlob(f.name, bytes); recordMeta(f.name, bytes.byteLength, 0);
-      await loadPdfIntoEditor(bytes, ensurePdfName(f.name)); e.target.value = '';
-    });
-
-    async function loadPdfIntoEditor(bytes, name) {
-      currentFileName = ensurePdfName(name); currentPdfBytes = bytes; currentEditCount = 0;
-      annotations = []; undoStack = []; redoStack = []; zoomScale = 1; selectedAnnoId = null;
-      await renderPdfPages(bytes); showScreen('screenEditor');
+    let pendingWaUrl = '';
+    function openLockedModal(featureName, username) {
+      $('modalIco').textContent = '🔒';
+      $('modalIco').classList.remove('ok');
+      $('modalTitle').textContent = featureName;
+      $('modalMsg').textContent = 'Untuk membuka fitur ini Hubungi Superadmin';
+      const msg = `Halo Superadmin, tolong bukakan fitur ${featureName} untuk akun saya ${username}. Terima kasih.`;
+      pendingWaUrl = `https://wa.me/${WA_NUMBER}?text=${encodeURIComponent(msg)}`;
+      $('btnModalWA').style.display = 'block';
+      $('modalLocked').classList.add('open');
     }
 
-    /* PINCH ZOOM */
-    let pinchStartDist = 0, pinchStartZoom = 1, pinchRatioX = 0.5, pinchRatioY = 0.5;
-    containerEl.addEventListener('touchstart', e => {
-      if (e.touches.length === 2 && !drawMode) {
-        const t0 = e.touches[0], t1 = e.touches[1];
-        pinchStartDist = Math.hypot(t0.clientX-t1.clientX, t0.clientY-t1.clientY);
-        pinchStartZoom = zoomScale;
-        const r = containerEl.getBoundingClientRect();
-        pinchRatioX = ((t0.clientX+t1.clientX)/2 - r.left + containerEl.scrollLeft) / Math.max(1, containerEl.scrollWidth);
-        pinchRatioY = ((t0.clientY+t1.clientY)/2 - r.top + containerEl.scrollTop) / Math.max(1, containerEl.scrollHeight);
-      }
-    }, { passive: true });
-    containerEl.addEventListener('touchmove', e => {
-      if (e.touches.length === 2 && pinchStartDist > 0 && !drawMode) {
-        e.preventDefault();
-        const t0 = e.touches[0], t1 = e.touches[1];
-        setZoom(pinchStartZoom * (Math.hypot(t0.clientX-t1.clientX, t0.clientY-t1.clientY) / pinchStartDist), pinchRatioX, pinchRatioY);
-      }
-    }, { passive: false });
-    containerEl.addEventListener('touchend', () => { pinchStartDist = 0; });
+    function openFeatureInfoModal(featureName, sub) {
+      $('modalIco').textContent = '✓';
+      $('modalIco').classList.add('ok');
+      $('modalTitle').textContent = featureName;
+      $('modalMsg').textContent = `Fitur "${featureName}" (${sub}) aktif dan siap digunakan.`;
+      $('btnModalWA').style.display = 'none';
+      $('modalLocked').classList.add('open');
+    }
 
-    function setZoom(val, focusX=0.5, focusY=0.5) {
-      zoomScale = Math.max(0.6, Math.min(3.5, Number(val.toFixed(2))));
-      const baseW = Math.min(window.innerWidth - 32, 640);
-      pageBoxes.forEach(box => { box.style.width = (baseW * zoomScale) + 'px'; });
-      $('zoomLabel').textContent = Math.round(zoomScale * 100) + '%';
-      rebuildAnnotationsDOM(selectedAnnoId);
-      requestAnimationFrame(() => {
-        containerEl.scrollLeft = Math.max(0, containerEl.scrollWidth * focusX - containerEl.clientWidth / 2);
-        containerEl.scrollTop = Math.max(0, containerEl.scrollHeight * focusY - containerEl.clientHeight / 2);
+    $('btnModalWA').addEventListener('click', () => {
+      if (pendingWaUrl) window.open(pendingWaUrl, '_blank');
+      $('modalLocked').classList.remove('open');
+    });
+    $('btnModalClose').addEventListener('click', () => $('modalLocked').classList.remove('open'));
+    $('modalLocked').addEventListener('click', e => { if (e.target === $('modalLocked')) $('modalLocked').classList.remove('open'); });
+
+    /* ================= MANAJEMEN USER & BULK EDIT ================= */
+    let selectedUsernames = new Set();
+    let formMode = 'create'; // 'create' | 'edit' | 'bulk'
+    let editingUsername = null;
+
+    function openUserMgmt() {
+      const me = getCurrentUserObj();
+      if (!me || me.role !== 'Superadmin') return;
+      selectedUsernames.clear();
+      renderUserList();
+      showScreen('screenUserMgmt');
+    }
+
+    $('btnTopManageUsers').addEventListener('click', openUserMgmt);
+    $('btnOpenUserMgmt').addEventListener('click', openUserMgmt);
+    $('btnBackToMain').addEventListener('click', enterMainScreen);
+
+    function renderUserList() {
+      const users = getUsers();
+      const me = getCurrentUserObj();
+      $('totalUsersLabel').textContent = `${users.length} akun terdaftar`;
+
+      const container = $('userListContainer');
+      container.innerHTML = users.map(u => {
+        const isMe = me && u.username === me.username;
+        const checked = selectedUsernames.has(u.username);
+        const onCount = ALL_FEATURES.filter(f => (u.features ? u.features[f.id] !== false : true)).length;
+        return `
+          <div class="user-card ${checked ? 'checked' : ''}">
+            <input type="checkbox" class="user-check" data-check-user="${encodeURIComponent(u.username)}" ${checked ? 'checked' : ''} />
+            <div class="user-info">
+              <div class="user-name">${u.username} ${isMe ? '<span style="font-size:11px;color:#15803d;">(Aktif)</span>' : ''}</div>
+              <span class="user-role-tag ${u.role === 'Superadmin' ? 'super' : ''}">${u.role}</span>
+              <div class="user-feature-count">${onCount}/${ALL_FEATURES.length} fitur aktif</div>
+            </div>
+            <div class="user-btns">
+              <button class="btn-mini edit" data-edit-user="${encodeURIComponent(u.username)}">Edit</button>
+              <button class="btn-mini del" data-del-user="${encodeURIComponent(u.username)}" ${isMe ? 'disabled' : ''}>Hapus</button>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      container.querySelectorAll('[data-check-user]').forEach(chk => {
+        chk.addEventListener('change', () => {
+          const uname = decodeURIComponent(chk.dataset.checkUser);
+          if (chk.checked) selectedUsernames.add(uname);
+          else selectedUsernames.delete(uname);
+          renderUserList();
+        });
       });
-    }
-    $('btnZoomIn').addEventListener('click', () => setZoom(zoomScale + 0.25));
-    $('btnZoomOut').addEventListener('click', () => setZoom(zoomScale - 0.25));
-    $('btnZoomReset').addEventListener('click', () => setZoom(1));
 
-    async function renderPdfPages(bytes) {
-      if (!window.pdfjsLib) return;
-      containerEl.innerHTML = ''; pageBoxes = []; drawCanvases = [];
-      const inner = document.createElement('div'); inner.className = 'pdf-pages-inner'; containerEl.appendChild(inner);
-      const pdf = await pdfjsLib.getDocument({ data: bytes.slice() }).promise;
-      const baseW = Math.min(window.innerWidth - 32, 640);
-      for (let p = 1; p <= pdf.numPages; p++) {
-        const page = await pdf.getPage(p);
-        const vp = page.getViewport({ scale: 1.5 });
-        const box = document.createElement('div'); box.className = 'pdf-page-box'; box.dataset.page = p - 1; box.style.width = (baseW * zoomScale) + 'px';
-        const canvas = document.createElement('canvas'); canvas.className = 'page-canvas'; canvas.width = vp.width; canvas.height = vp.height;
-        await page.render({ canvasContext: canvas.getContext('2d'), viewport: vp }).promise;
-
-        const dCanvas = document.createElement('canvas'); dCanvas.className = 'draw-layer'; dCanvas.width = vp.width; dCanvas.height = vp.height;
-        const dCtx = dCanvas.getContext('2d'); dCtx.lineCap = 'round'; dCtx.lineJoin = 'round';
-        let drawing = false, last = null;
-        dCanvas.addEventListener('pointerdown', e => {
-          if (!drawMode) return; drawing = true; dCanvas.setPointerCapture(e.pointerId);
-          const r = dCanvas.getBoundingClientRect();
-          last = { x: (e.clientX-r.left)*(dCanvas.width/r.width), y: (e.clientY-r.top)*(dCanvas.height/r.height) };
-        });
-        dCanvas.addEventListener('pointermove', e => {
-          if (!drawing || !last) return;
-          const r = dCanvas.getBoundingClientRect();
-          const pt = { x: (e.clientX-r.left)*(dCanvas.width/r.width), y: (e.clientY-r.top)*(dCanvas.height/r.height) };
-          dCtx.strokeStyle = shapeColor; dCtx.lineWidth = 6;
-          dCtx.beginPath(); dCtx.moveTo(last.x,last.y); dCtx.lineTo(pt.x,pt.y); dCtx.stroke(); last = pt;
-        });
-        dCanvas.addEventListener('pointerup', () => { drawing = false; last = null; });
-
-        canvas.addEventListener('click', e => {
-          if (!eyedropTarget) return;
-          const rect = canvas.getBoundingClientRect();
-          const px = Math.max(0, Math.min(canvas.width-1, Math.floor((e.clientX-rect.left)*(canvas.width/rect.width))));
-          const py = Math.max(0, Math.min(canvas.height-1, Math.floor((e.clientY-rect.top)*(canvas.height/rect.height))));
-          const [r,g,b] = canvas.getContext('2d').getImageData(px,py,1,1).data;
-          const hex = '#' + [r,g,b].map(v => v.toString(16).padStart(2,'0')).join('').toUpperCase();
-          if (eyedropTarget==='shape') { shapeColor=hex; openSheet('sheetShape'); }
-          else if (eyedropTarget==='text') { textColor=hex; openSheet('sheetText'); }
-          else if (eyedropTarget==='bg') { bgColor=hex; $('toggleBgCheck').checked=true; openSheet('sheetText'); }
-          else if (eyedropTarget==='editMain') { editMainColor=hex; openSheet('sheetEditItem'); }
-          else { editBgColor=hex; $('editToggleBg').checked=true; openSheet('sheetEditItem'); }
-          eyedropTarget = null; document.querySelectorAll('.eyedrop-btn').forEach(x => x.classList.remove('active'));
-          showToast('Warna: '+hex);
-        });
-
-        box.appendChild(canvas); box.appendChild(dCanvas); inner.appendChild(box);
-        pageBoxes.push(box); drawCanvases.push(dCanvas);
-      }
-      rebuildAnnotationsDOM(selectedAnnoId);
-    }
-
-    function setDrawMode(on) {
-      drawMode = on;
-      $('drawBanner').classList.toggle('show', on);
-      pageBoxes.forEach(b => b.classList.toggle('drawing', on));
-    }
-    $('btnClearDraw').addEventListener('click', () => drawCanvases.forEach(c => c.getContext('2d').clearRect(0,0,c.width,c.height)));
-    $('btnFinishDraw').addEventListener('click', () => {
-      drawCanvases.forEach((c, idx) => {
-        const ctx = c.getContext('2d');
-        const data = ctx.getImageData(0,0,c.width,c.height).data;
-        if (data.some((_, i) => i % 4 === 3 && data[i] > 5)) {
-          addAnnotation({ type: 'image', dataUrl: c.toDataURL('image/png'), page: idx, xPct: 0, yPct: 0, wPct: 1, hPct: 1 });
-          ctx.clearRect(0,0,c.width,c.height);
-        }
+      container.querySelectorAll('[data-edit-user]').forEach(btn => {
+        btn.addEventListener('click', () => openUserForm('edit', decodeURIComponent(btn.dataset.editUser)));
       });
-      setDrawMode(false); showToast('Coretan ditempel ke halaman');
-    });
 
-    /* UNDO/REDO & 6-HANDLE ANNOTATIONS */
-    function pushUndo() { undoStack.push(JSON.stringify(annotations)); redoStack = []; updateUndoRedo(); }
-    function updateUndoRedo() { $('btnUndo').disabled=!undoStack.length; $('btnRedo').disabled=!redoStack.length; }
-    $('btnUndo').addEventListener('click', () => { if (!undoStack.length) return; redoStack.push(JSON.stringify(annotations)); annotations=JSON.parse(undoStack.pop()); selectedAnnoId=null; rebuildAnnotationsDOM(); updateUndoRedo(); });
-    $('btnRedo').addEventListener('click', () => { if (!redoStack.length) return; undoStack.push(JSON.stringify(annotations)); annotations=JSON.parse(redoStack.pop()); selectedAnnoId=null; rebuildAnnotationsDOM(); updateUndoRedo(); });
-    function updateSelectedBar() { $('selectedBar').classList.toggle('show', Boolean(selectedAnnoId)); }
-
-    function createShapeSvg(shapeType, color) {
-      const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); svg.setAttribute('viewBox', '0 0 100 100');
-      const map = {
-        rect: `<rect x="12" y="12" width="76" height="76" rx="6" fill="${color}"/>`,
-        circle: `<circle cx="50" cy="50" r="38" fill="${color}"/>`,
-        dot: `<circle cx="50" cy="50" r="18" fill="${color}"/>`,
-        line: `<rect x="10" y="42" width="80" height="16" rx="8" fill="${color}"/>`,
-        cross: `<path d="M20 20 L80 80 M80 20 L20 80" stroke="${color}" stroke-width="16" stroke-linecap="round"/>`,
-        check: `<path d="M18 54 L42 78 L84 24" fill="none" stroke="${color}" stroke-width="16" stroke-linecap="round" stroke-linejoin="round"/>`
-      };
-      svg.innerHTML = map[shapeType] || map.check; return svg;
-    }
-
-    function drawShapeToPngDataUrl(shapeType, color, size=256) {
-      const c = document.createElement('canvas'); c.width=size; c.height=size;
-      const ctx = c.getContext('2d'); ctx.fillStyle=color; ctx.strokeStyle=color; ctx.lineCap='round'; ctx.lineJoin='round';
-      if (shapeType==='rect') ctx.fillRect(size*0.12,size*0.12,size*0.76,size*0.76);
-      else if (shapeType==='circle') { ctx.beginPath(); ctx.arc(size*0.5,size*0.5,size*0.38,0,Math.PI*2); ctx.fill(); }
-      else if (shapeType==='dot') { ctx.beginPath(); ctx.arc(size*0.5,size*0.5,size*0.18,0,Math.PI*2); ctx.fill(); }
-      else if (shapeType==='line') ctx.fillRect(size*0.10,size*0.43,size*0.80,size*0.14);
-      else if (shapeType==='cross') { ctx.lineWidth=size*0.15; ctx.beginPath(); ctx.moveTo(size*0.2,size*0.2); ctx.lineTo(size*0.8,size*0.8); ctx.moveTo(size*0.8,size*0.2); ctx.lineTo(size*0.2,size*0.8); ctx.stroke(); }
-      else { ctx.lineWidth=size*0.15; ctx.beginPath(); ctx.moveTo(size*0.18,size*0.54); ctx.lineTo(size*0.42,size*0.78); ctx.lineTo(size*0.84,size*0.24); ctx.stroke(); }
-      return c.toDataURL('image/png');
-    }
-
-    function recolorSignatureDataUrl(dataUrl, hexColor) {
-      return new Promise(resolve => {
-        const img = new Image();
-        img.onload = () => {
-          const c = document.createElement('canvas'); c.width=img.width; c.height=img.height;
-          const ctx = c.getContext('2d'); ctx.drawImage(img,0,0); ctx.globalCompositeOperation='source-in';
-          ctx.fillStyle=hexColor; ctx.fillRect(0,0,c.width,c.height); resolve(c.toDataURL('image/png'));
-        };
-        img.onerror = () => resolve(dataUrl); img.src = dataUrl;
+      container.querySelectorAll('[data-del-user]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const uname = decodeURIComponent(btn.dataset.delUser);
+          if (me && uname === me.username) return;
+          if (confirm(`Hapus akun "${uname}"?`)) {
+            saveUsers(getUsers().filter(x => x.username !== uname));
+            selectedUsernames.delete(uname);
+            renderUserList();
+            showToast(`Akun ${uname} dihapus`);
+          }
+        });
       });
+
+      const count = selectedUsernames.size;
+      $('bulkBar').classList.toggle('show', count > 1);
+      $('btnBulkEdit').textContent = `Edit ${count} User Sekaligus`;
     }
 
-    function getActivePageIndex() {
-      if (!pageBoxes.length) return 0;
-      const mid = containerEl.scrollTop + containerEl.clientHeight * 0.4;
-      let best = 0, dist = Infinity;
-      pageBoxes.forEach((box, idx) => { const d = Math.abs(box.offsetTop + box.offsetHeight/2 - mid); if (d < dist) { dist=d; best=idx; } });
-      return best;
+    $('btnAddUser').addEventListener('click', () => openUserForm('create', null));
+    $('btnBulkEdit').addEventListener('click', () => {
+      if (selectedUsernames.size > 1) openUserForm('bulk', null);
+    });
+
+    function openUserForm(mode, uname) {
+      formMode = mode;
+      editingUsername = uname;
+
+      let initialFeatures = defaultFeaturesMap(true);
+      if (mode === 'create') {
+        $('userFormTitle').textContent = 'Buat User Baru';
+        $('userFormSubtitle').textContent = 'Tambahkan akun dan atur akses fitur';
+        $('accountFieldsCard').style.display = 'block';
+        $('formUsername').value = '';
+        $('formUsername').disabled = false;
+        $('formPassword').value = '';
+        $('formRole').value = 'User Biasa';
+      } else if (mode === 'edit') {
+        const user = getUsers().find(u => u.username === uname);
+        if (!user) return;
+        $('userFormTitle').textContent = `Edit User: ${user.username}`;
+        $('userFormSubtitle').textContent = 'Perbarui data & kunci fitur akun ini';
+        $('accountFieldsCard').style.display = 'block';
+        $('formUsername').value = user.username;
+        $('formUsername').disabled = false;
+        $('formPassword').value = user.password;
+        $('formRole').value = user.role;
+        initialFeatures = Object.assign(defaultFeaturesMap(true), user.features || {});
+      } else {
+        $('userFormTitle').textContent = `Edit ${selectedUsernames.size} User Sekaligus`;
+        $('userFormSubtitle').textContent = `Berlaku untuk: ${[...selectedUsernames].join(', ')}`;
+        $('accountFieldsCard').style.display = 'none';
+        initialFeatures = defaultFeaturesMap(true);
+      }
+
+      renderFeatureToggles(initialFeatures);
+      showScreen('screenUserForm');
     }
 
-    function addAnnotation(obj) {
-      pushUndo(); currentEditCount++;
-      obj.id = 'a_'+Date.now()+'_'+Math.random().toString(36).slice(2,6);
-      obj.page = obj.page ?? getActivePageIndex();
-      obj.xPct = obj.xPct ?? 0.25; obj.yPct = obj.yPct ?? 0.35; obj.wPct = obj.wPct ?? 0.28;
-      if (obj.hPct == null && obj.aspect) obj.hPct = obj.wPct * obj.aspect;
-      annotations.push(obj); selectedAnnoId = obj.id; rebuildAnnotationsDOM(obj.id);
+    function renderFeatureToggles(featuresMap) {
+      const box = $('featureTogglesContainer');
+      box.innerHTML = ALL_FEATURES.map(f => {
+        const on = featuresMap[f.id] !== false;
+        return `
+          <div class="toggle-row">
+            <div class="toggle-info">
+              <div class="toggle-ico" style="background:${f.bg};color:${f.fg};">${f.ico}</div>
+              <div>
+                <div class="toggle-name">${f.name}</div>
+                <div class="toggle-desc">${f.sub}</div>
+              </div>
+            </div>
+            <label class="switch">
+              <input type="checkbox" data-feat-toggle="${f.id}" ${on ? 'checked' : ''} />
+              <span class="slider"></span>
+            </label>
+          </div>
+        `;
+      }).join('');
     }
 
-    function rebuildAnnotationsDOM(selId = selectedAnnoId) {
-      document.querySelectorAll('.anno-item').forEach(el => el.remove());
-      annotations.forEach(a => {
-        const box = pageBoxes[a.page]; if (!box) return;
-        const el = document.createElement('div');
-        el.className = 'anno-item' + (a.id===selId?' selected':'');
-        el.style.left=(a.xPct*100)+'%'; el.style.top=(a.yPct*100)+'%'; el.style.width=(a.wPct*100)+'%';
-        if (a.hPct) el.style.height=(a.hPct*100)+'%'; else if (a.type==='shape') el.style.aspectRatio='1/1';
-        if (a.type==='shape') el.appendChild(createShapeSvg(a.shapeType, a.color||'#1E3A8A'));
-        else if (a.type==='image'||a.type==='signature') {
-          const img = document.createElement('img'); img.src=a.dataUrl; img.style.width='100%'; img.style.height=a.hPct?'100%':'auto'; img.style.objectFit=a.hPct?'fill':'contain'; img.draggable=false; el.appendChild(img);
-        } else {
-          const span = document.createElement('div'); span.textContent=a.text; span.style.width='100%'; span.style.color=a.color||'#0F172A'; span.style.fontWeight=a.bold?'800':'600'; span.style.whiteSpace='pre-wrap'; span.style.lineHeight='1.15';
-          const boxPx = box.getBoundingClientRect().width * a.wPct;
-          span.style.fontSize = Math.max(12, Math.round(boxPx*(a.scaleFactor||0.28)))+'px';
-          if (a.bg) { span.style.background=a.bg; span.style.padding='4px 8px'; span.style.borderRadius='4px'; }
-          el.appendChild(span);
-        }
-        const del = document.createElement('button'); del.className='anno-del'; del.textContent='×';
-        del.addEventListener('click', e => { e.stopPropagation(); pushUndo(); annotations=annotations.filter(x=>x.id!==a.id); selectedAnnoId=null; rebuildAnnotationsDOM(); });
-        el.appendChild(del);
-        [{cls:'corner tl',mode:'tl'},{cls:'corner tr',mode:'tr'},{cls:'corner bl',mode:'bl'},{cls:'corner br',mode:'br'},{cls:'side ml',mode:'ml'},{cls:'side mr',mode:'mr'}].forEach(h => {
-          const hd = document.createElement('div'); hd.className='anno-handle '+h.cls; hd.dataset.mode=h.mode; el.appendChild(hd);
-        });
-        let mode=null, sx=0, sy=0, ox=0, oy=0, ow=0, oh=0;
-        el.addEventListener('pointerdown', e => {
-          if (e.target===del) return; selectedAnnoId=a.id; updateSelectedBar();
-          document.querySelectorAll('.anno-item').forEach(x=>x.classList.remove('selected')); el.classList.add('selected');
-          const r=box.getBoundingClientRect(); sx=e.clientX; sy=e.clientY; ox=a.xPct; oy=a.yPct; ow=a.wPct; oh=a.hPct||(el.getBoundingClientRect().height/r.height);
-          mode=e.target.dataset.mode||'move'; el.setPointerCapture(e.pointerId);
-        });
-        el.addEventListener('pointermove', e => {
-          if (!mode) return; const r=box.getBoundingClientRect(); const dx=(e.clientX-sx)/r.width, dy=(e.clientY-sy)/r.height;
-          if (mode==='move') { a.xPct=Math.max(0,Math.min(0.95,ox+dx)); a.yPct=Math.max(0,Math.min(0.95,oy+dy)); }
-          else if (mode==='mr') { a.wPct=Math.max(0.06,Math.min(0.95-ox,ow+dx)); a.hPct=oh; }
-          else if (mode==='ml') { const nw=Math.max(0.06,ow-dx); a.xPct=Math.max(0,ox+(ow-nw)); a.wPct=nw; a.hPct=oh; }
-          else if (mode==='br') { a.wPct=Math.max(0.06,Math.min(0.95-ox,ow+dx)); a.hPct=Math.max(0.04,Math.min(0.95-oy,oh+dy)); }
-          else if (mode==='bl') { const nw=Math.max(0.06,ow-dx); a.xPct=Math.max(0,ox+(ow-nw)); a.wPct=nw; a.hPct=Math.max(0.04,Math.min(0.95-oy,oh+dy)); }
-          else if (mode==='tr') { a.wPct=Math.max(0.06,Math.min(0.95-ox,ow+dx)); const nh=Math.max(0.04,oh-dy); a.yPct=Math.max(0,oy+(oh-nh)); a.hPct=nh; }
-          else if (mode==='tl') { const nw=Math.max(0.06,ow-dx), nh=Math.max(0.04,oh-dy); a.xPct=Math.max(0,ox+(ow-nw)); a.wPct=nw; a.yPct=Math.max(0,oy+(oh-nh)); a.hPct=nh; }
-          el.style.left=(a.xPct*100)+'%'; el.style.top=(a.yPct*100)+'%'; el.style.width=(a.wPct*100)+'%'; if (a.hPct) el.style.height=(a.hPct*100)+'%';
-        });
-        el.addEventListener('pointerup', () => { mode=null; });
-        box.appendChild(el);
+    $('btnAllOn').addEventListener('click', () => {
+      document.querySelectorAll('[data-feat-toggle]').forEach(c => { c.checked = true; });
+    });
+    $('btnAllOff').addEventListener('click', () => {
+      document.querySelectorAll('[data-feat-toggle]').forEach(c => { c.checked = false; });
+    });
+
+    $('btnBackToUserList').addEventListener('click', () => { renderUserList(); showScreen('screenUserMgmt'); });
+    $('btnCancelUserForm').addEventListener('click', () => { renderUserList(); showScreen('screenUserMgmt'); });
+
+    $('btnSaveUserForm').addEventListener('click', () => {
+      const newFeatures = {};
+      document.querySelectorAll('[data-feat-toggle]').forEach(c => {
+        newFeatures[c.dataset.featToggle] = c.checked;
       });
-      updateSelectedBar();
-    }
 
-    containerEl.addEventListener('click', e => { if (e.target===containerEl||e.target.classList.contains('pdf-pages-inner')||e.target.classList.contains('page-canvas')) { selectedAnnoId=null; rebuildAnnotationsDOM(); } });
-    $('btnDeleteSelectedItem').addEventListener('click', () => { if (!selectedAnnoId) return; pushUndo(); annotations=annotations.filter(x=>x.id!==selectedAnnoId); selectedAnnoId=null; rebuildAnnotationsDOM(); });
-    $('btnEditSelectedItem').addEventListener('click', () => {
-      const item=annotations.find(x=>x.id===selectedAnnoId); if (!item) return;
-      editingAnnoId=item.id; editMainColor=item.color||'#0F172A'; editBgColor=item.bg||'#FFFFFF';
-      const isText=item.type==='text'; $('editTextWrap').style.display=isText?'block':'none';
-      $('editItemTitle').textContent=item.type==='signature'?'Edit Warna Tanda Tangan':isText?'Edit Teks & Warna':'Edit Warna Bentuk';
-      if (isText) { $('editItemTextBox').value=item.text; $('editToggleBg').checked=Boolean(item.bg); }
-      openSheet('sheetEditItem');
-    });
-    document.querySelectorAll('#editMainColors .color-dot').forEach(b => b.addEventListener('click', () => { editMainColor=b.dataset.color; syncGroupDots('editMainColors',editMainColor); }));
-    document.querySelectorAll('#editBgColors .color-dot').forEach(b => b.addEventListener('click', () => { editBgColor=b.dataset.color; $('editToggleBg').checked=true; syncGroupDots('editBgColors',editBgColor); }));
-    $('btnApplyEditItem').addEventListener('click', async () => {
-      const item=annotations.find(x=>x.id===editingAnnoId); if (!item) return;
-      pushUndo(); item.color=editMainColor;
-      if (item.type==='signature') item.dataUrl=await recolorSignatureDataUrl(item.originalDataUrl||item.dataUrl,editMainColor);
-      else if (item.type==='text') { item.text=$('editItemTextBox').value; item.bg=$('editToggleBg').checked?editBgColor:null; }
-      closeSheet('sheetEditItem'); rebuildAnnotationsDOM(item.id); showToast('Diterapkan');
-    });
+      const users = getUsers();
 
-    /* TANDA TANGAN HD + EFEK UJUNG */
-    const sigCanvas=$('sigCanvas'), sigCtx=sigCanvas.getContext('2d'), HD_SCALE=3;
-    let sigSize=4.2, sigDraw=false, sigInk=false, lastPt=null;
-    function initSigPad() {
-      const r=sigCanvas.parentElement.getBoundingClientRect();
-      sigCanvas.width=Math.max(600,Math.floor(r.width*HD_SCALE)); sigCanvas.height=Math.max(360,Math.floor(r.height*HD_SCALE));
-      sigCtx.setTransform(HD_SCALE,0,0,HD_SCALE,0,0); sigCtx.lineCap='round'; sigCtx.lineJoin='round'; sigCtx.clearRect(0,0,r.width,r.height); sigInk=false; lastPt=null;
-    }
-    function drawInkDot(x,y,rad) { sigCtx.fillStyle=sigColor; sigCtx.beginPath(); sigCtx.arc(x,y,rad,0,Math.PI*2); sigCtx.fill(); }
-    sigCanvas.addEventListener('pointerdown', e => {
-      sigDraw=true; sigInk=true; const r=sigCanvas.getBoundingClientRect();
-      lastPt={x:e.clientX-r.left,y:e.clientY-r.top,t:Date.now()}; drawInkDot(lastPt.x,lastPt.y,sigSize*0.72); sigCanvas.setPointerCapture(e.pointerId);
-    });
-    sigCanvas.addEventListener('pointermove', e => {
-      if (!sigDraw||!lastPt) return; const r=sigCanvas.getBoundingClientRect();
-      const pt={x:e.clientX-r.left,y:e.clientY-r.top,t:Date.now()}; const dist=Math.hypot(pt.x-lastPt.x,pt.y-lastPt.y); if (dist<1.2) return;
-      const factor=Math.max(0.55,Math.min(1.25,1.18-(dist/Math.max(1,pt.t-lastPt.t))*0.25));
-      sigCtx.strokeStyle=sigColor; sigCtx.lineWidth=sigSize*factor;
-      sigCtx.beginPath(); sigCtx.moveTo(lastPt.x,lastPt.y); sigCtx.lineTo(pt.x,pt.y); sigCtx.stroke(); lastPt=pt;
-    });
-    sigCanvas.addEventListener('pointerup', () => { if (sigDraw&&lastPt) drawInkDot(lastPt.x,lastPt.y,sigSize*0.62); sigDraw=false; lastPt=null; });
-    document.querySelectorAll('#sheetSign .size-btn').forEach(b => b.addEventListener('click', () => { sigSize=Number(b.dataset.size); document.querySelectorAll('#sheetSign .size-btn').forEach(x=>x.classList.remove('active')); b.classList.add('active'); }));
-    document.querySelectorAll('#sigColors .color-dot').forEach(b => b.addEventListener('click', () => { sigColor=b.dataset.color; syncGroupDots('sigColors',sigColor); }));
-    $('btnClearSig').addEventListener('click', () => { sigCtx.save(); sigCtx.setTransform(1,0,0,1,0,0); sigCtx.clearRect(0,0,sigCanvas.width,sigCanvas.height); sigCtx.restore(); sigInk=false; });
-
-    function cropTransparentCanvas(srcCanvas) {
-      const w=srcCanvas.width, h=srcCanvas.height, d=srcCanvas.getContext('2d').getImageData(0,0,w,h).data;
-      let minX=w,minY=h,maxX=0,maxY=0,found=false;
-      for (let y=0;y<h;y++) for (let x=0;x<w;x++) if (d[(y*w+x)*4+3]>8) { found=true; if(x<minX)minX=x; if(x>maxX)maxX=x; if(y<minY)minY=y; if(y>maxY)maxY=y; }
-      if (!found) return null;
-      const pad=20; minX=Math.max(0,minX-pad); minY=Math.max(0,minY-pad); maxX=Math.min(w-1,maxX+pad); maxY=Math.min(h-1,maxY+pad);
-      const cw=maxX-minX+1, ch=maxY-minY+1; const out=document.createElement('canvas'); out.width=cw; out.height=ch;
-      out.getContext('2d').drawImage(srcCanvas,minX,minY,cw,ch,0,0,cw,ch); return { url:out.toDataURL('image/png'), aspect:ch/cw };
-    }
-    $('btnConfirmSig').addEventListener('click', () => {
-      if (!sigInk) return showToast('Goreskan tanda tangan dulu');
-      const cropped=cropTransparentCanvas(sigCanvas); if (!cropped) return;
-      addAnnotation({ type:'signature', dataUrl:cropped.url, originalDataUrl:cropped.url, color:sigColor, wPct:0.34, aspect:cropped.aspect, yPct:0.55 });
-      closeSheet('sheetSign');
-    });
-
-    /* TOOLBAR & 18 HANDLERS */
-    document.querySelectorAll('#shapeColors .color-dot').forEach(b => b.addEventListener('click', () => { shapeColor=b.dataset.color; syncGroupDots('shapeColors',shapeColor); }));
-    document.querySelectorAll('#textColors .color-dot').forEach(b => b.addEventListener('click', () => { textColor=b.dataset.color; syncGroupDots('textColors',textColor); }));
-    document.querySelectorAll('#bgColors .color-dot').forEach(b => b.addEventListener('click', () => { bgColor=b.dataset.color; $('toggleBgCheck').checked=true; syncGroupDots('bgColors',bgColor); }));
-    function armEyedropper(target, sheetId) { eyedropTarget=target; closeSheet(sheetId); document.querySelectorAll('.eyedrop-btn').forEach(x=>x.classList.add('active')); showToast('Ketuk layar PDF untuk menyedot warna'); }
-    $('btnPickShapeEyedropper').addEventListener('click', () => armEyedropper('shape','sheetShape'));
-    $('btnEyedropText').addEventListener('click', () => armEyedropper('text','sheetText'));
-    $('btnEyedropBg').addEventListener('click', () => armEyedropper('bg','sheetText'));
-    $('btnEyedropEditMain').addEventListener('click', () => armEyedropper('editMain','sheetEditItem'));
-    $('btnEyedropEditBg').addEventListener('click', () => armEyedropper('editBg','sheetEditItem'));
-
-    function openTextSheet(mode, title, placeholder, defaultBg=false) { textMode=mode; $('sheetTextTitle').textContent=title; $('textInputBox').placeholder=placeholder; $('textInputBox').value=''; $('toggleBgCheck').checked=defaultBg; openSheet('sheetText'); }
-    $('toolText').addEventListener('click', () => openTextSheet('text','Tambah Teks','Tulis teks Anda di sini...',false));
-    $('toolSign').addEventListener('click', () => { openSheet('sheetSign'); setTimeout(initSigPad,70); });
-    $('toolShape').addEventListener('click', () => openSheet('sheetShape'));
-    $('toolMore').addEventListener('click', () => openSheet('sheetMore'));
-    $('btnEditorMore').addEventListener('click', () => openSheet('sheetMore'));
-    $('btnConfirmText').addEventListener('click', () => {
-      const val=$('textInputBox').value.trim(); if (!val) return showToast('Teks masih kosong');
-      addAnnotation({ type:'text', kind:textMode, text:textMode==='initial'?val.toUpperCase():val, bold:textMode==='initial', color:textColor, bg:$('toggleBgCheck').checked?bgColor:null, wPct:textMode==='initial'?0.18:0.34, scaleFactor:textMode==='initial'?0.55:0.28 });
-      closeSheet('sheetText');
-    });
-    document.querySelectorAll('.shape-card').forEach(btn => btn.addEventListener('click', () => { addAnnotation({ type:'shape', shapeType:btn.dataset.shape, color:shapeColor, wPct:0.14 }); closeSheet('sheetShape'); }));
-    $('imgFileInput').addEventListener('change', e => { const f=e.target.files[0]; if (!f) return; const r=new FileReader(); r.onload=()=>addAnnotation({type:'image',dataUrl:r.result,wPct:0.26}); r.readAsDataURL(f); e.target.value=''; });
-
-    async function handleTool18(id) {
-      closeSheet('sheetMore');
-      if (id==='text_editor') return openTextSheet('text','Edit / Tambah Teks','Tulis teks...',false);
-      if (id==='fill_sign') return showScreen('screenEditor');
-      if (id==='draw_mark') return setDrawMode(true);
-      if (id==='image_tools') return $('imgFileInput').click();
-      if (id==='recent_files') return showScreen('screenList');
-      if (id==='img_to_pdf') return $('multiImgInput').click();
-      if (id==='merge_pdf') return $('multiPdfInput').click();
-      if (id==='html_to_pdf') {
-        activeToolAction = 'html_to_pdf'; $('toolActionTitle').textContent = 'HTML to PDF';
-        $('toolActionBody').innerHTML = `<button class="btn-chip" id="btnPickHtmlFile">Pilih File .html</button><label class="field-label">Atau Tempel HTML</label><textarea id="actHtmlInput" class="field-textarea"><h2>Berita Acara WH</h2><p>Dokumen offline.</p></textarea>`;
-        openSheet('sheetToolAction');
-        $('btnPickHtmlFile').onclick = () => $('htmlFileInput').click();
-        return;
-      }
-      if (!currentPdfBytes) return showToast('Buka dokumen PDF dulu di Editor');
-
-      if (id==='pdf_to_doc') {
-        const pdf = await pdfjsLib.getDocument({ data: currentPdfBytes.slice() }).promise;
-        let textAll = '';
-        for (let i=1;i<=pdf.numPages;i++) { const p=await pdf.getPage(i); const tc=await p.getTextContent(); textAll += `<h3>Halaman ${i}</h3><p>` + tc.items.map(x=>x.str).join(' ') + '</p>'; }
-        const docHtml = `<html><body>${textAll}</body></html>`;
-        await exportBytesToDevice(new TextEncoder().encode(docHtml), currentFileName.replace(/\.pdf$/i,'.doc'), 'application/msword', true);
-        return;
-      }
-      if (id==='compress_pdf') {
-        const pdf = await pdfjsLib.getDocument({ data: currentPdfBytes.slice() }).promise;
-        const outDoc = await PDFLib.PDFDocument.create();
-        for (let i=1;i<=pdf.numPages;i++) {
-          const p=await pdf.getPage(i); const vp=p.getViewport({scale:1.0});
-          const c=document.createElement('canvas'); c.width=vp.width; c.height=vp.height;
-          await p.render({canvasContext:c.getContext('2d'),viewport:vp}).promise;
-          const jpgUrl=c.toDataURL('image/jpeg',0.58);
-          const emb=await outDoc.embedJpg(jpgUrl);
-          const pg=outDoc.addPage([vp.width,vp.height]); pg.drawImage(emb,{x:0,y:0,width:vp.width,height:vp.height});
-        }
-        const bytes=await outDoc.save();
-        await exportBytesToDevice(bytes, currentFileName.replace(/\.pdf$/i,'_Compressed.pdf'), 'application/pdf', true);
-        return;
-      }
-      if (id==='page_manager') {
-        activeToolAction='page_manager'; $('toolActionTitle').textContent='Page Manager';
-        const pdf=await pdfjsLib.getDocument({data:currentPdfBytes.slice()}).promise;
-        const listEl=document.createElement('div'); listEl.className='page-mgr-list';
-        const order = Array.from({length:pdf.numPages},(_,i)=>({idx:i,rot:0,del:false}));
-        for (let i=0;i<pdf.numPages;i++) {
-          const p=await pdf.getPage(i+1); const vp=p.getViewport({scale:0.25});
-          const c=document.createElement('canvas'); c.width=vp.width; c.height=vp.height; await p.render({canvasContext:c.getContext('2d'),viewport:vp}).promise;
-          const card=document.createElement('div'); card.className='page-mgr-card'; card.appendChild(c);
-          card.innerHTML += `<div style="font-size:12px;font-weight:700;margin-top:4px;">Hal ${i+1}</div><div class="page-mgr-btns"><button data-rot="${i}">↻</button><button data-del="${i}">×</button></div>`;
-          listEl.appendChild(card);
-        }
-        $('toolActionBody').innerHTML=''; $('toolActionBody').appendChild(listEl);
-        listEl.querySelectorAll('[data-rot]').forEach(b=>b.onclick=()=>{const k=Number(b.dataset.rot); order[k].rot=(order[k].rot+90)%360; b.closest('.page-mgr-card').querySelector('canvas').style.transform=`rotate(${order[k].rot}deg)`;});
-        listEl.querySelectorAll('[data-del]').forEach(b=>{const k=Number(b.dataset.del); b.onclick=()=>{order[k].del=!order[k].del; b.closest('.page-mgr-card').style.opacity=order[k].del?'0.35':'1';};});
-        window._pageOrder = order;
-        openSheet('sheetToolAction');
+      if (formMode === 'bulk') {
+        users.forEach(u => {
+          if (selectedUsernames.has(u.username)) {
+            u.features = { ...newFeatures };
+          }
+        });
+        saveUsers(users);
+        showToast(`${selectedUsernames.size} user berhasil diperbarui`);
+        selectedUsernames.clear();
+        renderUserList();
+        showScreen('screenUserMgmt');
         return;
       }
 
-      activeToolAction = id;
-      const titles = { delete_pages:'Hapus Halaman PDF', extract_pages:'Ekstrak Halaman PDF', split_pdf:'Split PDF (Rentang)', crop_pdf:'Crop Margin PDF (%)', unlock_pdf:'Unlock PDF (Password)', resize_img:'Resize Gambar', compress_img:'Compress Gambar' };
-      $('toolActionTitle').textContent = titles[id] || id;
-      if (id==='crop_pdf') $('toolActionBody').innerHTML = `<label class="field-label">Potong Margin Atas/Bawah/Kiri/Kanan (%)</label><input id="actCropVal" class="field-input" type="number" value="8" min="1" max="35"/>`;
-      else if (id==='unlock_pdf') $('toolActionBody').innerHTML = `<label class="field-label">Password PDF</label><input id="actPwd" class="field-input" type="password" placeholder="Masukkan password PDF"/>`;
-      else if (id==='resize_img'||id==='compress_img') $('toolActionBody').innerHTML = `<button class="btn-chip" id="btnPickToolImg">Pilih Gambar</button><label class="field-label">${id==='resize_img'?'Lebar Target (px)':'Kualitas JPEG (10-95)'}</label><input id="actImgParam" class="field-input" type="number" value="${id==='resize_img'?1000:65}"/>`;
-      else $('toolActionBody').innerHTML = `<label class="field-label">Nomor / Rentang Halaman (contoh: 1,2 atau 1-2)</label><input id="actPages" class="field-input" value="1"/>`;
-      openSheet('sheetToolAction');
-      if ($('btnPickToolImg')) $('btnPickToolImg').onclick = () => $('imgFileInput').click();
-    }
+      const uname = $('formUsername').value.trim();
+      const pwd = $('formPassword').value.trim();
+      const role = $('formRole').value;
 
-    $('multiImgInput').addEventListener('change', async e => {
-      const files=[...e.target.files]; if (!files.length) return;
-      const doc=await PDFLib.PDFDocument.create();
-      for (const f of files) {
-        const bytes=new Uint8Array(await f.arrayBuffer());
-        const img=f.type.includes('png')?await doc.embedPng(bytes):await doc.embedJpg(bytes);
-        const pg=doc.addPage([img.width,img.height]); pg.drawImage(img,{x:0,y:0,width:img.width,height:img.height});
+      if (!uname || !pwd) {
+        showToast('Username dan Password wajib diisi');
+        return;
       }
-      const out=await doc.save();
-      await exportBytesToDevice(out,'Images_WH.pdf','application/pdf',true);
-      await loadPdfIntoEditor(out,'Images_WH.pdf'); e.target.value='';
-    });
 
-    $('multiPdfInput').addEventListener('change', async e => {
-      const files=[...e.target.files]; if (files.length<2) return showToast('Pilih minimal 2 file PDF');
-      const out=await PDFLib.PDFDocument.create();
-      for (const f of files) {
-        const src=await PDFLib.PDFDocument.load(await f.arrayBuffer());
-        const copied=await out.copyPages(src,src.getPageIndices());
-        copied.forEach(p=>out.addPage(p));
-      }
-      const bytes=await out.save();
-      await exportBytesToDevice(bytes,'Merged_WH.pdf','application/pdf',true);
-      await loadPdfIntoEditor(bytes,'Merged_WH.pdf'); e.target.value='';
-    });
-
-    $('htmlFileInput').addEventListener('change', async e => {
-      const f=e.target.files[0]; if (!f) return;
-      $('actHtmlInput').value = await f.text(); e.target.value='';
-    });
-
-    function parsePageIndices(str, max) {
-      const set = new Set();
-      (str||'').split(',').map(s=>s.trim()).forEach(part => {
-        if (part.includes('-')) {
-          const [a,b]=part.split('-').map(Number);
-          for (let i=Math.max(1,a);i<=Math.min(max,b);i++) set.add(i-1);
-        } else { const n=Number(part); if (n>=1&&n<=max) set.add(n-1); }
-      });
-      return [...set];
-    }
-
-    $('btnRunToolAction').addEventListener('click', async () => {
-      const act = activeToolAction; closeSheet('sheetToolAction');
-      if (act==='html_to_pdf') {
-        const tmp=document.createElement('div'); tmp.innerHTML=$('actHtmlInput').value||'';
-        const plain=(tmp.innerText||'Dokumen').trim();
-        const doc=await PDFLib.PDFDocument.create(); const font=await doc.embedFont(PDFLib.StandardFonts.Helvetica);
-        const pg=doc.addPage([595,842]); pg.drawText(plain.slice(0,1200),{x:40,y:780,size:12,font,maxWidth:515,lineHeight:18});
-        const bytes=await doc.save();
-        await exportBytesToDevice(bytes,'HTML_WH.pdf','application/pdf',true);
-        await loadPdfIntoEditor(bytes,'HTML_WH.pdf'); return;
-      }
-      if (act==='page_manager' && window._pageOrder) {
-        const src=await PDFLib.PDFDocument.load(currentPdfBytes);
-        const out=await PDFLib.PDFDocument.create();
-        for (const item of window._pageOrder) {
-          if (item.del) continue;
-          const [cp]=await out.copyPages(src,[item.idx]);
-          cp.setRotation(PDFLib.degrees((cp.getRotation().angle+item.rot)%360));
-          out.addPage(cp);
+      if (formMode === 'create') {
+        if (users.some(u => u.username === uname)) {
+          showToast('Username sudah dipakai');
+          return;
         }
-        const bytes=await out.save(); await loadPdfIntoEditor(bytes,currentFileName); showToast('Halaman diperbarui'); return;
-      }
-      if (act==='delete_pages'||act==='extract_pages'||act==='split_pdf') {
-        const src=await PDFLib.PDFDocument.load(currentPdfBytes);
-        const chosen=parsePageIndices($('actPages').value,src.getPageCount());
-        const targetIdx = act==='delete_pages' ? src.getPageIndices().filter(i=>!chosen.includes(i)) : chosen;
-        if (!targetIdx.length) return showToast('Halaman tidak valid');
-        const out=await PDFLib.PDFDocument.create();
-        (await out.copyPages(src,targetIdx)).forEach(p=>out.addPage(p));
-        const bytes=await out.save();
-        await exportBytesToDevice(bytes,currentFileName.replace(/\.pdf$/i,`_${act}.pdf`),'application/pdf',true);
-        if (act==='delete_pages') await loadPdfIntoEditor(bytes,currentFileName); return;
-      }
-      if (act==='crop_pdf') {
-        const pct=Math.max(1,Math.min(35,Number($('actCropVal').value)||8))/100;
-        const doc=await PDFLib.PDFDocument.load(currentPdfBytes);
-        doc.getPages().forEach(p=>{const {width,height}=p.getSize(); p.setCropBox(width*pct,height*pct,width*(1-2*pct),height*(1-2*pct));});
-        const bytes=await doc.save(); await loadPdfIntoEditor(bytes,currentFileName); showToast('Margin PDF di-crop'); return;
-      }
-      if (act==='unlock_pdf') {
-        try {
-          const doc=await PDFLib.PDFDocument.load(currentPdfBytes,{password:$('actPwd').value});
-          const bytes=await doc.save(); await loadPdfIntoEditor(bytes,currentFileName.replace(/\.pdf$/i,'_Unlocked.pdf')); showToast('PDF terbuka');
-        } catch (_) { showToast('Password salah atau gagal dibuka'); }
-      }
-    });
-
-    /* SAVE PDF (2 OPSI) & SHARE */
-    async function buildFinalPdfBytes() {
-      const pdfDoc=await PDFLib.PDFDocument.load(currentPdfBytes);
-      const pages=pdfDoc.getPages(); const font=await pdfDoc.embedFont(PDFLib.StandardFonts.HelveticaBold);
-      for (const a of annotations) {
-        const page=pages[a.page]; if (!page) continue;
-        const {width,height}=page.getSize(); const x=a.xPct*width, boxW=a.wPct*width, yTop=a.yPct*height, boxH=a.hPct?a.hPct*height:null;
-        if (a.type==='shape') {
-          const emb=await pdfDoc.embedPng(drawShapeToPngDataUrl(a.shapeType,a.color||'#1E3A8A',256));
-          page.drawImage(emb,{x,y:height-yTop-(boxH||boxW),width:boxW,height:boxH||boxW});
-        } else if (a.type==='image'||a.type==='signature') {
-          const emb=a.dataUrl.startsWith('data:image/png')?await pdfDoc.embedPng(a.dataUrl):await pdfDoc.embedJpg(a.dataUrl);
-          const h=boxH||(boxW*(emb.height/emb.width)); page.drawImage(emb,{x,y:height-yTop-h,width:boxW,height:h});
-        } else {
-          const size=Math.max(10,Math.round(boxW*(a.scaleFactor||0.28)));
-          const lines=String(a.text||'').split(/\r?\n/), lineH=size*1.2;
-          if (a.bg) page.drawRectangle({x:x-3,y:height-yTop-lines.length*lineH-4,width:boxW+6,height:lines.length*lineH+8,color:PDFLib.rgb(0.95,0.95,0.95)});
-          lines.forEach((line,idx)=>page.drawText(line,{x,y:height-yTop-(idx+1)*lineH+2,size,font}));
+        users.push({ username: uname, password: pwd, role, features: newFeatures });
+        saveUsers(users);
+        showToast(`User "${uname}" dibuat`);
+      } else if (formMode === 'edit') {
+        const idx = users.findIndex(u => u.username === editingUsername);
+        if (idx === -1) return;
+        if (uname !== editingUsername && users.some(u => u.username === uname)) {
+          showToast('Username baru sudah dipakai');
+          return;
         }
+        const curSession = localStorage.getItem(KEY_SESSION_USER);
+        users[idx] = { username: uname, password: pwd, role, features: newFeatures };
+        saveUsers(users);
+        if (curSession === editingUsername) {
+          localStorage.setItem(KEY_SESSION_USER, uname);
+        }
+        showToast(`User "${uname}" diperbarui`);
       }
-      return await pdfDoc.save();
-    }
 
-    $('btnSavePdf').addEventListener('click', () => { if (currentPdfBytes) openSheet('sheetSaveMode'); });
-    async function executeSave(overwrite) {
-      closeSheet('sheetSaveMode');
-      try {
-        const outBytes=await buildFinalPdfBytes();
-        const base=currentFileName.replace(/\.pdf$/i,'');
-        const outName=overwrite?ensurePdfName(base):`${base}_WH_Signed.pdf`;
-        currentPdfBytes=outBytes; currentFileName=outName;
-        await exportBytesToDevice(outBytes,outName,'application/pdf',false);
-        showToast(overwrite?'PDF ditimpa':'PDF baru tersimpan');
-      } catch (_) { showToast('Gagal menyimpan PDF'); }
-    }
-    $('btnSaveOverwrite').addEventListener('click', () => executeSave(true));
-    $('btnSaveAsNew').addEventListener('click', () => executeSave(false));
-    $('btnSharePdf').addEventListener('click', async () => {
-      if (!currentPdfBytes) return;
-      try {
-        const outBytes=await buildFinalPdfBytes();
-        const outName=ensurePdfName(currentFileName.replace(/\.pdf$/i,'')+'_WH_Signed');
-        await savePdfBlob(outName,outBytes); recordMeta(outName,outBytes.byteLength,currentEditCount);
-        await sharePdfFiles([{name:outName,bytes:outBytes}]);
-      } catch (_) { showToast('Gagal membagikan PDF'); }
+      renderUserList();
+      showScreen('screenUserMgmt');
     });
 
-    renderToolsGrid18();
-    renderHistory();
+    /* ================= INIT APP ================= */
+    initUsersIfEmpty();
+    loadSavedUsername();
+    if (localStorage.getItem(KEY_SESSION_LOGIN) === 'true' && getCurrentUserObj()) {
+      enterMainScreen();
+    } else {
+      showScreen('screenLogin');
+    }
   </script>
 </body>
 </html>
