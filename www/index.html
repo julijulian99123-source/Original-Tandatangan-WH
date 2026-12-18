@@ -1,10 +1,29 @@
-/* === TAMBAHAN 1-10 SCRIPT (PATCH) === */
+/* === TAMBAHAN 1-10 SCRIPT (FIXED & SAFE) === */
 (function patchV16Features() {
   const SYNC_CHANNEL = 'wh_superadmin_user_sync_v16';
   const SYNC_STORAGE_KEY = 'wh_superadmin_sync_payload_v16';
   const ADMIN_WA_URL = 'https://wa.me/6285693372733?text=' + encodeURIComponent('Halo Admin');
 
-  let lockedContextFile = null; // File terkunci untuk "Lebih" atas & "Menu Lengkap" dari popup Editor
+  // Helper aman agar tidak ReferenceError meski helper '$' belum didefinisikan
+  const getEl = (id) => (typeof window.$ === 'function' ? window.$(id) : document.getElementById(id));
+  const on = (idOrEl, ev, fn, opts) => {
+    const el = typeof idOrEl === 'string' ? getEl(idOrEl) : idOrEl;
+    if (el && typeof el.addEventListener === 'function') el.addEventListener(ev, fn, opts);
+  };
+  const safeCall = (fnName, ...args) => {
+    try {
+      if (typeof window[fnName] === 'function') return window[fnName](...args);
+    } catch (err) {
+      console.warn(`[PatchV16] ${fnName} error:`, err);
+    }
+    return undefined;
+  };
+  const safeToast = (msg) => {
+    if (typeof window.showToast === 'function') window.showToast(msg);
+    else console.log('[Toast]', msg);
+  };
+
+  let lockedContextFile = null;
   let menuScopeMode = 'new_picker'; // 'active_file' | 'new_picker'
   let popupTargetFile = null;
 
@@ -17,7 +36,7 @@
   }
 
   function injectPatchStyles() {
-    if ($('patchV16Style')) return;
+    if (getEl('patchV16Style')) return;
     const st = document.createElement('style');
     st.id = 'patchV16Style';
     st.textContent = `
@@ -70,189 +89,188 @@
     `;
     document.head.appendChild(st);
   }
-  injectPatchStyles();
 
-  // TAMBAHAN 8 & 9: Efek klik ripple + getar halus
-  document.addEventListener('pointerdown', (e) => {
-    const target = e.target.closest('button, .doc-card, .tool-card, .user-card, .save-option-card, .nav-item');
-    if (!target) return;
+  function init() {
+    injectPatchStyles();
 
-    const rect = target.getBoundingClientRect();
-    const wave = document.createElement('span');
-    wave.className = 'ripple-wave';
-    const size = Math.max(rect.width, rect.height, 36);
-    wave.style.width = wave.style.height = size + 'px';
-    wave.style.left = (e.clientX - rect.left - size / 2) + 'px';
-    wave.style.top = (e.clientY - rect.top - size / 2) + 'px';
-    target.appendChild(wave);
-    setTimeout(() => wave.remove(), 460);
+    // TAMBAHAN 8 & 9: Efek klik ripple + getar halus
+    document.addEventListener('pointerdown', (e) => {
+      const target = e.target.closest('button, .doc-card, .tool-card, .user-card, .save-option-card, .nav-item');
+      if (!target) return;
 
-    if (target.id === 'btnExitSave' || target.id === 'btnExitNoSave' || target.id === 'btnExitCancel') {
-      vibe(50);
-    } else if (target.id !== 'btnLogin') {
-      vibe(25);
-    }
-  }, { passive: true });
+      const rect = target.getBoundingClientRect();
+      const wave = document.createElement('span');
+      wave.className = 'ripple-wave';
+      const size = Math.max(rect.width, rect.height, 36);
+      wave.style.width = wave.style.height = size + 'px';
+      wave.style.left = (e.clientX - rect.left - size / 2) + 'px';
+      wave.style.top = (e.clientY - rect.top - size / 2) + 'px';
+      target.appendChild(wave);
+      setTimeout(() => wave.remove(), 460);
 
-  // TAMBAHAN 6: Ubah label tombol "Info Aplikasi (ItsRe)" -> "Tentang Aplikasi"
-  document.querySelectorAll('button, a, .nav-item, .menu-item').forEach((el) => {
-    if (el.hasAttribute('data-open-info') || (el.textContent && el.textContent.includes('Info Aplikasi'))) {
-      el.textContent = 'Tentang Aplikasi';
-    }
-  });
+      if (target.id === 'btnExitSave' || target.id === 'btnExitNoSave' || target.id === 'btnExitCancel') {
+        vibe(50);
+      } else if (target.id !== 'btnLogin') {
+        vibe(25);
+      }
+    }, { passive: true });
 
-  // TAMBAHAN 7: Halaman "Tentang Aplikasi" TANPA QRIS + hanya tombol Kontak Superadmin
-  const sheetInfo = $('sheetInfo');
-  if (sheetInfo) {
-    ['qrFullscreenModal', 'btnDownloadQr', 'qrThumbImg', 'qrFullImg'].forEach((id) => {
-      const node = $(id);
-      if (node) node.remove();
-    });
-    sheetInfo.querySelectorAll('img, [id*="qr" i], [class*="qr" i]').forEach((el) => {
-      if (el.id !== 'btnContactAdminInfo') el.remove();
-    });
-    sheetInfo.querySelectorAll('*').forEach((el) => {
-      if (el.children.length === 0 && /scan qr|donasi|unduh qr/i.test(el.textContent || '')) {
-        el.remove();
+    // TAMBAHAN 6: Ubah label "Info Aplikasi (ItsRe)" -> "Tentang Aplikasi"
+    document.querySelectorAll('button, a, .nav-item, .menu-item, [data-open-info]').forEach((el) => {
+      if (el.hasAttribute('data-open-info') || (el.textContent && el.textContent.includes('Info Aplikasi'))) {
+        el.textContent = 'Tentang Aplikasi';
       }
     });
 
-    const infoBox = sheetInfo.querySelector('.info-box');
-    if (infoBox && !$('aboutExtraBlock')) {
-      const extra = document.createElement('div');
-      extra.id = 'aboutExtraBlock';
-      extra.className = 'about-extra-section';
-      extra.innerHTML = `<button type="button" class="btn-wa-contact" id="btnContactAdminInfo">Kontak Superadmin</button>`;
-      infoBox.parentElement.appendChild(extra);
-      $('btnContactAdminInfo').addEventListener('click', () => {
-        window.open(ADMIN_WA_URL, '_blank', 'noopener,noreferrer');
+    // TAMBAHAN 7: Halaman "Tentang Aplikasi" TANPA QRIS + hanya tombol Kontak Superadmin
+    const sheetInfo = getEl('sheetInfo');
+    if (sheetInfo) {
+      ['qrFullscreenModal', 'btnDownloadQr', 'qrThumbImg', 'qrFullImg'].forEach((id) => {
+        const node = getEl(id);
+        if (node) node.remove();
+      });
+      sheetInfo.querySelectorAll('img, [id*="qr" i], [class*="qr" i]').forEach((el) => {
+        if (el.id !== 'btnContactAdminInfo') el.remove();
+      });
+      sheetInfo.querySelectorAll('*').forEach((el) => {
+        if (el.children.length === 0 && /scan qr|donasi|unduh qr/i.test(el.textContent || '')) {
+          el.remove();
+        }
+      });
+
+      const infoBox = sheetInfo.querySelector('.info-box');
+      if (infoBox && infoBox.parentElement && !getEl('aboutExtraBlock')) {
+        const extra = document.createElement('div');
+        extra.id = 'aboutExtraBlock';
+        extra.className = 'about-extra-section';
+        extra.innerHTML = `<button type="button" class="btn-wa-contact" id="btnContactAdminInfo">Kontak Superadmin</button>`;
+        infoBox.parentElement.appendChild(extra);
+        on('btnContactAdminInfo', 'click', () => {
+          window.open(ADMIN_WA_URL, '_blank', 'noopener,noreferrer');
+        });
+      }
+    }
+
+    // TAMBAHAN 1: Bedakan "Lebih" atas vs "Menu Lengkap" bawah
+    const tab3Nav = document.querySelector('.bottom-nav .nav-item[data-tab="tabMore"] span:last-child');
+    if (tab3Nav) tab3Nav.textContent = 'Menu Lengkap';
+    const moreTitle = document.querySelector('#tabMore .more-head-title');
+    if (moreTitle) moreTitle.textContent = 'Semua Menu / Menu Lengkap';
+    const sheetMoreTitle = document.querySelector('#sheetMore .sheet-title');
+    if (sheetMoreTitle) sheetMoreTitle.textContent = 'Semua Menu / Menu Lengkap';
+
+    // TAMBAHAN 2 & 10: Sinkronisasi kunci fitur di kedua menu
+    function getActiveUserFeatureMap() {
+      try {
+        const currentUser = safeCall('getCurrentUser');
+        if (!currentUser) return null;
+        const users = safeCall('getUsers') || [];
+        const found = users.find((u) =>
+          (currentUser.username && u.username === currentUser.username) ||
+          (currentUser.id && u.id === currentUser.id)
+        ) || currentUser;
+        return found && typeof found.permissions === 'object' ? found.permissions : null;
+      } catch (_) {
+        return null;
+      }
+    }
+
+    function syncFeatureLocksAcrossMenus() {
+      const perms = getActiveUserFeatureMap();
+      const targets = document.querySelectorAll('#sheetMore [data-tool], #tabMore [data-tool], #sheetMore [data-feature], #tabMore [data-feature]');
+      targets.forEach((el) => {
+        const key = el.getAttribute('data-tool') || el.getAttribute('data-feature');
+        const isOff = !!(perms && key && perms[key] === false);
+        el.classList.toggle('is-locked-sync', isOff);
+        el.setAttribute('aria-disabled', isOff ? 'true' : 'false');
+        if ('disabled' in el) el.disabled = isOff;
       });
     }
-  }
 
-  // TAMBAHAN 1: Bedakan "Lebih" atas vs "Menu Lengkap" bawah
-  const tab3Nav = document.querySelector('.bottom-nav .nav-item[data-tab="tabMore"] span:last-child');
-  if (tab3Nav) tab3Nav.textContent = 'Menu Lengkap';
-  const moreTitle = document.querySelector('#tabMore .more-head-title');
-  if (moreTitle) moreTitle.textContent = 'Semua Menu / Menu Lengkap';
-  const sheetMoreTitle = document.querySelector('#sheetMore .sheet-title');
-  if (sheetMoreTitle) sheetMoreTitle.textContent = 'Semua Menu / Menu Lengkap';
-
-  // TAMBAHAN 2 & 10: Sinkronisasi kunci fitur ke "Lebih" atas & "Menu Lengkap" bawah
-  function getActiveUserFeatureMap() {
-    try {
-      const currentUser = (typeof getCurrentUser === 'function') ? getCurrentUser() : null;
-      if (!currentUser) return null;
-      const users = (typeof getUsers === 'function') ? getUsers() : [];
-      const found = users.find((u) =>
-        (currentUser.username && u.username === currentUser.username) ||
-        (currentUser.id && u.id === currentUser.id)
-      ) || currentUser;
-      return found && typeof found.permissions === 'object' ? found.permissions : null;
-    } catch (_) {
-      return null;
+    const origRenderMoreTab = window.renderMoreTab;
+    if (typeof origRenderMoreTab === 'function') {
+      window.renderMoreTab = function (...args) {
+        const res = origRenderMoreTab.apply(this, args);
+        syncFeatureLocksAcrossMenus();
+        return res;
+      };
     }
-  }
 
-  function syncFeatureLocksAcrossMenus() {
-    const perms = getActiveUserFeatureMap();
-    const targets = document.querySelectorAll('#sheetMore [data-tool], #tabMore [data-tool], #sheetMore [data-feature], #tabMore [data-feature]');
-    targets.forEach((el) => {
-      const key = el.getAttribute('data-tool') || el.getAttribute('data-feature');
-      const isOff = !!(perms && key && perms[key] === false);
-      el.classList.toggle('is-locked-sync', isOff);
-      el.setAttribute('aria-disabled', isOff ? 'true' : 'false');
-      if ('disabled' in el) el.disabled = isOff;
-    });
-  }
+    const origOpenSheet = window.openSheet;
+    if (typeof origOpenSheet === 'function') {
+      window.openSheet = function (id, ...args) {
+        const res = origOpenSheet.apply(this, [id, ...args]);
+        if (id === 'sheetMore') syncFeatureLocksAcrossMenus();
+        return res;
+      };
+    }
 
-  const origRenderMoreTab = window.renderMoreTab;
-  if (typeof origRenderMoreTab === 'function') {
-    window.renderMoreTab = function (...args) {
-      const res = origRenderMoreTab.apply(this, args);
-      syncFeatureLocksAcrossMenus();
-      return res;
-    };
-  }
+    const origCloseSheet = window.closeSheet;
+    if (typeof origCloseSheet === 'function') {
+      window.closeSheet = function (id, ...args) {
+        const el = getEl(id);
+        if (el) {
+          el.classList.add('patch-closing');
+          setTimeout(() => {
+            el.classList.remove('patch-closing');
+            origCloseSheet.apply(this, [id, ...args]);
+          }, 140);
+          return;
+        }
+        return origCloseSheet.apply(this, [id, ...args]);
+      };
+    }
 
-  const origOpenSheet = window.openSheet;
-  if (typeof origOpenSheet === 'function') {
-    window.openSheet = function (id, ...args) {
-      const res = origOpenSheet.apply(this, [id, ...args]);
-      if (id === 'sheetMore') syncFeatureLocksAcrossMenus();
-      return res;
-    };
-  }
-
-  const origCloseSheet = window.closeSheet;
-  if (typeof origCloseSheet === 'function') {
-    window.closeSheet = function (id, ...args) {
-      const el = $(id);
-      if (el) {
-        el.classList.add('patch-closing');
-        setTimeout(() => {
-          el.classList.remove('patch-closing');
-          origCloseSheet.apply(this, [id, ...args]);
-        }, 140);
-        return;
-      }
-      return origCloseSheet.apply(this, [id, ...args]);
-    };
-  }
-
-  if ($('btnEditorMore')) {
-    $('btnEditorMore').addEventListener('click', () => {
+    on('btnEditorMore', 'click', () => {
       menuScopeMode = 'active_file';
-      lockedContextFile = currentFileName || lockedContextFile;
-      if (typeof renderMoreTab === 'function') renderMoreTab();
+      lockedContextFile = (typeof window.currentFileName !== 'undefined' && window.currentFileName) ? window.currentFileName : lockedContextFile;
+      safeCall('renderMoreTab');
       syncFeatureLocksAcrossMenus();
-      if (typeof openSheet === 'function') openSheet('sheetMore');
+      safeCall('openSheet', 'sheetMore');
     }, true);
-  }
 
-  const navMore = document.querySelector('.bottom-nav .nav-item[data-tab="tabMore"]');
-  if (navMore) {
-    navMore.addEventListener('click', () => {
+    on(document.querySelector('.bottom-nav .nav-item[data-tab="tabMore"]'), 'click', () => {
       menuScopeMode = 'new_picker';
       lockedContextFile = null;
       syncFeatureLocksAcrossMenus();
     }, true);
-  }
 
-  const origHandleTool18 = window.handleTool18;
-  window.handleTool18 = async function (tid) {
-    const perms = getActiveUserFeatureMap();
-    if (perms && perms[tid] === false) {
-      if (typeof showToast === 'function') showToast('Fitur ini sedang dikunci oleh Superadmin');
-      return;
-    }
-
-    if (menuScopeMode === 'active_file') {
-      const targetName = lockedContextFile || currentFileName;
-      if (targetName && (!currentPdfBytes || currentFileName !== targetName)) {
-        const bytes = await getPdfBlob(targetName);
-        if (bytes) {
-          currentFileName = targetName;
-          currentPdfBytes = bytes;
-        }
+    const origHandleTool18 = window.handleTool18;
+    window.handleTool18 = async function (tid) {
+      const perms = getActiveUserFeatureMap();
+      if (perms && perms[tid] === false) {
+        safeToast('Fitur ini sedang dikunci oleh Superadmin');
+        return;
       }
+
+      if (menuScopeMode === 'active_file') {
+        const targetName = lockedContextFile || window.currentFileName;
+        if (targetName && (!window.currentPdfBytes || window.currentFileName !== targetName)) {
+          const bytes = await safeCall('getPdfBlob', targetName);
+          if (bytes) {
+            window.currentFileName = targetName;
+            window.currentPdfBytes = bytes;
+          }
+        }
+        if (typeof origHandleTool18 === 'function') return origHandleTool18(tid);
+      }
+
+      if (menuScopeMode === 'new_picker' && !['recent_files', 'img_to_pdf', 'merge_pdf', 'html_to_pdf'].includes(tid)) {
+        window._pendingNewPickerTool = tid;
+        const input = getEl('pdfFileInput');
+        if (input) input.click();
+        return;
+      }
+
       if (typeof origHandleTool18 === 'function') return origHandleTool18(tid);
-    }
+    };
 
-    if (menuScopeMode === 'new_picker' && !['recent_files', 'img_to_pdf', 'merge_pdf', 'html_to_pdf'].includes(tid)) {
-      window._pendingNewPickerTool = tid;
-      if ($('pdfFileInput')) $('pdfFileInput').click();
-      return;
-    }
-
-    if (typeof origHandleTool18 === 'function') return origHandleTool18(tid);
-  };
-
-  // TAMBAHAN 9: Login shake & vibrate
-  if ($('btnLogin')) {
-    $('btnLogin').addEventListener('click', () => {
+    // TAMBAHAN 9: Login shake & vibrate
+    on('btnLogin', 'click', () => {
       setTimeout(() => {
-        if ($('loginError') && $('loginError').classList.contains('show')) {
+        const errEl = getEl('loginError');
+        const loggedKey = typeof window.KEY_LOGGED_IN !== 'undefined' ? window.KEY_LOGGED_IN : 'logged_in';
+        if (errEl && errEl.classList.contains('show')) {
           vibe(200);
           const card = document.querySelector('.login-card');
           if (card) {
@@ -260,259 +278,282 @@
             void card.offsetWidth;
             card.classList.add('shake');
           }
-        } else if (localStorage.getItem(KEY_LOGGED_IN) === 'true') {
+        } else if (localStorage.getItem(loggedKey) === 'true') {
           vibe([50, 50, 50]);
         }
       }, 30);
     });
-  }
 
-  // TAMBAHAN 5: Popup 6 tombol saat klik file di Tab Editor
-  document.addEventListener('click', async (e) => {
-    const card = e.target.closest('#historyList .doc-card');
-    if (!card || selectMode || e.target.dataset.shareName || e.target.type === 'checkbox') return;
-    e.stopImmediatePropagation();
-    popupTargetFile = decodeURIComponent(card.dataset.name);
-    if ($('fileActionTitle')) $('fileActionTitle').textContent = popupTargetFile;
-    if (typeof openSheet === 'function') openSheet('sheetFileActions');
-  }, true);
+    // TAMBAHAN 5: Popup 6 tombol saat klik file di Tab Editor
+    document.addEventListener('click', (e) => {
+      const card = e.target.closest('#historyList .doc-card');
+      const isSelect = typeof window.selectMode !== 'undefined' && window.selectMode;
+      if (!card || isSelect || e.target.dataset.shareName || e.target.type === 'checkbox') return;
+      e.stopImmediatePropagation();
+      popupTargetFile = decodeURIComponent(card.dataset.name || '');
+      const titleEl = getEl('fileActionTitle');
+      if (titleEl) titleEl.textContent = popupTargetFile;
+      safeCall('openSheet', 'sheetFileActions');
+    }, true);
 
-  if ($('actFileView')) {
-    $('actFileView').addEventListener('click', async () => {
-      closeSheet('sheetFileActions');
-      const bytes = await getPdfBlob(popupTargetFile);
-      if (!bytes) return showToast('File tidak ditemukan');
-      await loadPdfIntoEditor(bytes, popupTargetFile);
+    on('actFileView', 'click', async () => {
+      safeCall('closeSheet', 'sheetFileActions');
+      const bytes = await safeCall('getPdfBlob', popupTargetFile);
+      if (!bytes) return safeToast('File tidak ditemukan');
+      await safeCall('loadPdfIntoEditor', bytes, popupTargetFile);
       const bottom = document.querySelector('.editor-bottom');
       if (bottom) bottom.style.display = 'none';
-      showToast('Mode Buka (Lihat Saja)');
+      safeToast('Mode Buka (Lihat Saja)');
     });
-  }
-  if ($('actFileEdit')) {
-    $('actFileEdit').addEventListener('click', async () => {
-      closeSheet('sheetFileActions');
-      const bytes = await getPdfBlob(popupTargetFile);
-      if (!bytes) return showToast('File tidak ditemukan');
+
+    on('actFileEdit', 'click', async () => {
+      safeCall('closeSheet', 'sheetFileActions');
+      const bytes = await safeCall('getPdfBlob', popupTargetFile);
+      if (!bytes) return safeToast('File tidak ditemukan');
       const bottom = document.querySelector('.editor-bottom');
       if (bottom) bottom.style.display = 'flex';
-      await loadPdfIntoEditor(bytes, popupTargetFile);
+      await safeCall('loadPdfIntoEditor', bytes, popupTargetFile);
     });
-  }
-  if ($('actFileDelete')) {
-    $('actFileDelete').addEventListener('click', () => {
-      closeSheet('sheetFileActions');
-      if ($('deleteConfirmMsg')) {
-        $('deleteConfirmMsg').textContent = `Hapus ${popupTargetFile} dari data? File yang sudah dihapus tidak bisa dikembalikan.`;
-      }
-      if ($('modalDeleteConfirm')) $('modalDeleteConfirm').classList.add('open');
+
+    on('actFileDelete', 'click', () => {
+      safeCall('closeSheet', 'sheetFileActions');
+      const msgEl = getEl('deleteConfirmMsg');
+      if (msgEl) msgEl.textContent = `Hapus ${popupTargetFile} dari data? File yang sudah dihapus tidak bisa dikembalikan.`;
+      const modal = getEl('modalDeleteConfirm');
+      if (modal) modal.classList.add('open');
     });
-  }
-  if ($('btnCancelDeleteFile')) {
-    $('btnCancelDeleteFile').addEventListener('click', () => $('modalDeleteConfirm').classList.remove('open'));
-  }
-  if ($('btnConfirmDeleteFile')) {
-    $('btnConfirmDeleteFile').addEventListener('click', async () => {
-      $('modalDeleteConfirm').classList.remove('open');
-      await deletePdfBlob(popupTargetFile);
-      saveMeta(loadMeta().filter((x) => x.name !== popupTargetFile));
-      renderHistory();
-      showToast(`${popupTargetFile} dihapus`);
+
+    on('btnCancelDeleteFile', 'click', () => {
+      const modal = getEl('modalDeleteConfirm');
+      if (modal) modal.classList.remove('open');
     });
-  }
-  if ($('actFileRename')) {
-    $('actFileRename').addEventListener('click', () => {
-      closeSheet('sheetFileActions');
-      if ($('renameFileInput')) $('renameFileInput').value = popupTargetFile;
-      if ($('modalRenameFile')) $('modalRenameFile').classList.add('open');
+
+    on('btnConfirmDeleteFile', 'click', async () => {
+      const modal = getEl('modalDeleteConfirm');
+      if (modal) modal.classList.remove('open');
+      await safeCall('deletePdfBlob', popupTargetFile);
+      const meta = safeCall('loadMeta') || [];
+      safeCall('saveMeta', meta.filter((x) => x.name !== popupTargetFile));
+      safeCall('renderHistory');
+      safeToast(`${popupTargetFile} dihapus`);
     });
-  }
-  if ($('btnCancelRenameFile')) {
-    $('btnCancelRenameFile').addEventListener('click', () => $('modalRenameFile').classList.remove('open'));
-  }
-  if ($('btnConfirmRenameFile')) {
-    $('btnConfirmRenameFile').addEventListener('click', async () => {
-      const nextName = ensurePdfName($('renameFileInput').value);
-      const bytes = await getPdfBlob(popupTargetFile);
+
+    on('actFileRename', 'click', () => {
+      safeCall('closeSheet', 'sheetFileActions');
+      const input = getEl('renameFileInput');
+      if (input) input.value = popupTargetFile;
+      const modal = getEl('modalRenameFile');
+      if (modal) modal.classList.add('open');
+    });
+
+    on('btnCancelRenameFile', 'click', () => {
+      const modal = getEl('modalRenameFile');
+      if (modal) modal.classList.remove('open');
+    });
+
+    on('btnConfirmRenameFile', 'click', async () => {
+      const input = getEl('renameFileInput');
+      const rawName = input ? input.value : popupTargetFile;
+      const nextName = safeCall('ensurePdfName', rawName) || rawName;
+      const bytes = await safeCall('getPdfBlob', popupTargetFile);
       if (bytes) {
-        await savePdfBlob(nextName, bytes);
-        if (nextName !== popupTargetFile) await deletePdfBlob(popupTargetFile);
+        await safeCall('savePdfBlob', nextName, bytes);
+        if (nextName !== popupTargetFile) await safeCall('deletePdfBlob', popupTargetFile);
       }
-      const list = loadMeta().map((item) => (item.name === popupTargetFile ? { ...item, name: nextName } : item));
-      saveMeta(list);
-      $('modalRenameFile').classList.remove('open');
-      renderHistory();
-      showToast('Nama file diperbarui');
+      const list = (safeCall('loadMeta') || []).map((item) =>
+        item.name === popupTargetFile ? { ...item, name: nextName } : item
+      );
+      safeCall('saveMeta', list);
+      const modal = getEl('modalRenameFile');
+      if (modal) modal.classList.remove('open');
+      safeCall('renderHistory');
+      safeToast('Nama file diperbarui');
     });
-  }
-  if ($('actFileShare')) {
-    $('actFileShare').addEventListener('click', async () => {
-      closeSheet('sheetFileActions');
-      await sharePdfFiles([{ name: popupTargetFile }]);
+
+    on('actFileShare', 'click', async () => {
+      safeCall('closeSheet', 'sheetFileActions');
+      await safeCall('sharePdfFiles', [{ name: popupTargetFile }]);
     });
-  }
-  if ($('actFileMore')) {
-    $('actFileMore').addEventListener('click', async () => {
-      closeSheet('sheetFileActions');
-      const bytes = await getPdfBlob(popupTargetFile);
+
+    on('actFileMore', 'click', async () => {
+      safeCall('closeSheet', 'sheetFileActions');
+      const bytes = await safeCall('getPdfBlob', popupTargetFile);
       if (bytes) {
-        currentFileName = popupTargetFile;
-        currentPdfBytes = bytes;
+        window.currentFileName = popupTargetFile;
+        window.currentPdfBytes = bytes;
       }
       lockedContextFile = popupTargetFile;
       menuScopeMode = 'active_file';
-      if (typeof renderMoreTab === 'function') renderMoreTab();
+      safeCall('renderMoreTab');
       syncFeatureLocksAcrossMenus();
-      if (typeof openSheet === 'function') openSheet('sheetMore');
+      safeCall('openSheet', 'sheetMore');
     });
-  }
 
-  // TAMBAHAN 3: Tombol Kembali HP (3 tombol di Tab Tanda Tangan)
-  history.pushState({ whGuard: 1 }, '');
-  window.addEventListener('popstate', () => {
-    history.pushState({ whGuard: 1 }, '');
-    const activeTab = document.querySelector('.tab-pane.active')?.id;
-    const isAppActive = $('screenApp')?.classList.contains('active');
-    if (
-      $('screenEditor')?.classList.contains('active') ||
-      $('screenUserMgmt')?.classList.contains('active') ||
-      $('screenUserForm')?.classList.contains('active')
-    ) {
-      showScreen('screenApp');
-      showTab('tabSign');
-      return;
-    }
-    if (isAppActive && activeTab && activeTab !== 'tabSign') {
-      showTab('tabSign');
-      return;
-    }
-    vibe(100);
-    if ($('exitConfirmMsg')) {
-      $('exitConfirmMsg').textContent = `PDF yang sedang dibuka: ${currentFileName || '-'}. Mau disimpan dulu?`;
-    }
-    if ($('modalExitConfirm')) $('modalExitConfirm').classList.add('open');
-  });
-  if ($('btnExitCancel')) {
-    $('btnExitCancel').addEventListener('click', () => $('modalExitConfirm').classList.remove('open'));
-  }
-  if ($('btnExitNoSave')) {
-    $('btnExitNoSave').addEventListener('click', () => {
-      $('modalExitConfirm').classList.remove('open');
-      window.close();
-    });
-  }
-  if ($('btnExitSave')) {
-    $('btnExitSave').addEventListener('click', async () => {
-      if (currentPdfBytes && currentFileName) await savePdfBlob(currentFileName, currentPdfBytes);
-      $('modalExitConfirm').classList.remove('open');
-      window.close();
-    });
-  }
-
-  // TAMBAHAN 10: Sync setting user otomatis saat buka aplikasi & realtime
-  function applyCachedSyncPayload() {
+    // TAMBAHAN 3: Tombol Kembali HP (3 tombol di Tab Tanda Tangan)
     try {
-      const raw = localStorage.getItem(SYNC_STORAGE_KEY);
-      if (!raw) return;
-      const parsed = JSON.parse(raw);
-      if (parsed && Array.isArray(parsed.users) && typeof saveUsers === 'function') {
-        saveUsers(parsed.users);
-      }
+      history.pushState({ whGuard: 1 }, '');
     } catch (_) {}
-  }
-  applyCachedSyncPayload();
-  syncFeatureLocksAcrossMenus();
 
-  let syncChannel = null;
-  try {
-    syncChannel = new BroadcastChannel(SYNC_CHANNEL);
-    syncChannel.onmessage = (ev) => {
-      if (ev.data && Array.isArray(ev.data.users)) {
-        if (typeof saveUsers === 'function') saveUsers(ev.data.users);
-        localStorage.setItem(SYNC_STORAGE_KEY, JSON.stringify({ updatedAt: Date.now(), users: ev.data.users }));
-        if (typeof renderMoreTab === 'function') renderMoreTab();
+    window.addEventListener('popstate', () => {
+      try {
+        history.pushState({ whGuard: 1 }, '');
+      } catch (_) {}
+      const activeTab = document.querySelector('.tab-pane.active')?.id;
+      const isAppActive = getEl('screenApp')?.classList.contains('active');
+      if (
+        getEl('screenEditor')?.classList.contains('active') ||
+        getEl('screenUserMgmt')?.classList.contains('active') ||
+        getEl('screenUserForm')?.classList.contains('active')
+      ) {
+        safeCall('showScreen', 'screenApp');
+        safeCall('showTab', 'tabSign');
+        return;
+      }
+      if (isAppActive && activeTab && activeTab !== 'tabSign') {
+        safeCall('showTab', 'tabSign');
+        return;
+      }
+      vibe(100);
+      const msgEl = getEl('exitConfirmMsg');
+      if (msgEl) {
+        msgEl.textContent = `PDF yang sedang dibuka: ${window.currentFileName || '-'}. Mau disimpan dulu?`;
+      }
+      const modal = getEl('modalExitConfirm');
+      if (modal) modal.classList.add('open');
+    });
+
+    on('btnExitCancel', 'click', () => {
+      const modal = getEl('modalExitConfirm');
+      if (modal) modal.classList.remove('open');
+    });
+
+    on('btnExitNoSave', 'click', () => {
+      const modal = getEl('modalExitConfirm');
+      if (modal) modal.classList.remove('open');
+      window.close();
+    });
+
+    on('btnExitSave', 'click', async () => {
+      if (window.currentPdfBytes && window.currentFileName) {
+        await safeCall('savePdfBlob', window.currentFileName, window.currentPdfBytes);
+      }
+      const modal = getEl('modalExitConfirm');
+      if (modal) modal.classList.remove('open');
+      window.close();
+    });
+
+    // TAMBAHAN 10: Sync setting user otomatis saat buka aplikasi & realtime
+    function applyCachedSyncPayload() {
+      try {
+        const raw = localStorage.getItem(SYNC_STORAGE_KEY);
+        if (!raw) return;
+        const parsed = JSON.parse(raw);
+        if (parsed && Array.isArray(parsed.users)) safeCall('saveUsers', parsed.users);
+      } catch (_) {}
+    }
+    applyCachedSyncPayload();
+    syncFeatureLocksAcrossMenus();
+
+    let syncChannel = null;
+    try {
+      syncChannel = new BroadcastChannel(SYNC_CHANNEL);
+      syncChannel.onmessage = (ev) => {
+        if (ev.data && Array.isArray(ev.data.users)) {
+          safeCall('saveUsers', ev.data.users);
+          localStorage.setItem(SYNC_STORAGE_KEY, JSON.stringify({ updatedAt: Date.now(), users: ev.data.users }));
+          safeCall('renderMoreTab');
+          syncFeatureLocksAcrossMenus();
+        }
+      };
+    } catch (_) {}
+
+    window.addEventListener('storage', (e) => {
+      const usersKey = typeof window.KEY_USERS !== 'undefined' ? window.KEY_USERS : 'users';
+      if (e.key === usersKey || e.key === SYNC_STORAGE_KEY) {
+        applyCachedSyncPayload();
+        safeCall('renderMoreTab');
         syncFeatureLocksAcrossMenus();
       }
-    };
-  } catch (_) {}
+    });
 
-  window.addEventListener('storage', (e) => {
-    if (e.key === KEY_USERS || e.key === SYNC_STORAGE_KEY) {
-      applyCachedSyncPayload();
-      if (typeof renderMoreTab === 'function') renderMoreTab();
-      syncFeatureLocksAcrossMenus();
-    }
-  });
-
-  if ($('btnSaveUserForm')) {
-    $('btnSaveUserForm').addEventListener('click', () => {
+    on('btnSaveUserForm', 'click', () => {
       setTimeout(() => {
-        const latest = (typeof getUsers === 'function') ? getUsers() : [];
+        const latest = safeCall('getUsers') || [];
         localStorage.setItem(SYNC_STORAGE_KEY, JSON.stringify({ updatedAt: Date.now(), users: latest }));
         if (syncChannel) syncChannel.postMessage({ users: latest });
         syncFeatureLocksAcrossMenus();
       }, 30);
     });
+
+    // TAMBAHAN 4: PDF to DOCX berbasis Table tetap + placeholder [LOGO], [TANDA TANGAN], [QR CODE]
+    window.convertPdfToDocx = async function (pdfBytes) {
+      if (!window.docx) throw new Error('Library docx belum termuat.');
+      if (typeof window.pdfjsLib === 'undefined') throw new Error('Library pdfjsLib belum termuat.');
+
+      const { Document, Packer, Paragraph, TextRun, Table, TableRow, TableCell, WidthType, BorderStyle } = window.docx;
+      const pdf = await window.pdfjsLib.getDocument({ data: pdfBytes.slice() }).promise;
+      const children = [];
+      const border = { style: BorderStyle.SINGLE, size: 4, color: '94A3B8' };
+      const borders = { top: border, bottom: border, left: border, right: border };
+
+      for (let p = 1; p <= pdf.numPages; p++) {
+        const page = await pdf.getPage(p);
+        const tc = await page.getTextContent();
+        const linesMap = new Map();
+        (tc.items || []).forEach((it) => {
+          if (!it.str || !it.str.trim()) return;
+          const yKey = Math.round(it.transform[5] / 6);
+          if (!linesMap.has(yKey)) linesMap.set(yKey, []);
+          linesMap.get(yKey).push({
+            x: it.transform[4],
+            str: it.str,
+            size: Math.hypot(it.transform[0], it.transform[1]) || 11
+          });
+        });
+
+        const sortedRows = [...linesMap.entries()]
+          .sort((a, b) => b[0] - a[0])
+          .map(([, arr]) => {
+            arr.sort((a, b) => a.x - b.x);
+            const cells = [];
+            let prevX = null;
+            let buf = '';
+            arr.forEach((item) => {
+              if (prevX !== null && item.x - prevX > 28) {
+                cells.push(buf.trim());
+                buf = item.str;
+              } else {
+                buf += (prevX !== null && item.x - prevX > 4 ? ' ' : '') + item.str;
+              }
+              prevX = item.x + item.str.length * (item.size * 0.45);
+            });
+            if (buf.trim()) cells.push(buf.trim());
+            return cells;
+          });
+
+        const colCount = Math.max(1, ...sortedRows.map((r) => r.length));
+        const docxRows = sortedRows.map((r) => new TableRow({
+          children: Array.from({ length: colCount }, (_, ci) => new TableCell({
+            borders,
+            width: { size: Math.floor(100 / colCount), type: WidthType.PERCENTAGE },
+            children: [new Paragraph({ children: [new TextRun({ text: r[ci] || '', font: 'Calibri', size: 22 })] })]
+          }))
+        }));
+
+        if (docxRows.length) children.push(new Table({ rows: docxRows }));
+        children.push(new Paragraph({
+          children: [new TextRun({ text: '[LOGO]  [TANDA TANGAN]  [QR CODE]', font: 'Calibri', size: 20, italics: true })]
+        }));
+        if (p < pdf.numPages) children.push(new Paragraph({ pageBreakBefore: true }));
+      }
+
+      return await Packer.toBlob(new Document({ sections: [{ children }] }));
+    };
   }
 
-  // TAMBAHAN 4: PDF to DOCX berbasis Table tetap + placeholder [LOGO], [TANDA TANGAN], [QR CODE]
-  window.convertPdfToDocx = async function (pdfBytes) {
-    const { Document, Packer, Paragraph, TextRun, Table, TableRow, TableCell, WidthType, BorderStyle } = window.docx;
-    const pdf = await pdfjsLib.getDocument({ data: pdfBytes.slice() }).promise;
-    const children = [];
-    const border = { style: BorderStyle.SINGLE, size: 4, color: '94A3B8' };
-    const borders = { top: border, bottom: border, left: border, right: border };
-
-    for (let p = 1; p <= pdf.numPages; p++) {
-      const page = await pdf.getPage(p);
-      const tc = await page.getTextContent();
-      const linesMap = new Map();
-      (tc.items || []).forEach((it) => {
-        if (!it.str || !it.str.trim()) return;
-        const yKey = Math.round(it.transform[5] / 6);
-        if (!linesMap.has(yKey)) linesMap.set(yKey, []);
-        linesMap.get(yKey).push({
-          x: it.transform[4],
-          str: it.str,
-          size: Math.hypot(it.transform[0], it.transform[1]) || 11
-        });
-      });
-
-      const sortedRows = [...linesMap.entries()]
-        .sort((a, b) => b[0] - a[0])
-        .map(([, arr]) => {
-          arr.sort((a, b) => a.x - b.x);
-          const cells = [];
-          let prevX = null;
-          let buf = '';
-          arr.forEach((item) => {
-            if (prevX !== null && item.x - prevX > 28) {
-              cells.push(buf.trim());
-              buf = item.str;
-            } else {
-              buf += (prevX !== null && item.x - prevX > 4 ? ' ' : '') + item.str;
-            }
-            prevX = item.x + item.str.length * (item.size * 0.45);
-          });
-          if (buf.trim()) cells.push(buf.trim());
-          return cells;
-        });
-
-      const colCount = Math.max(1, ...sortedRows.map((r) => r.length));
-      const docxRows = sortedRows.map((r) => new TableRow({
-        children: Array.from({ length: colCount }, (_, ci) => new TableCell({
-          borders,
-          width: { size: Math.floor(100 / colCount), type: WidthType.PERCENTAGE },
-          children: [new Paragraph({ children: [new TextRun({ text: r[ci] || '', font: 'Calibri', size: 22 })] })]
-        }))
-      }));
-
-      if (docxRows.length) children.push(new Table({ rows: docxRows }));
-      children.push(new Paragraph({
-        children: [new TextRun({ text: '[LOGO]  [TANDA TANGAN]  [QR CODE]', font: 'Calibri', size: 20, italics: true })]
-      }));
-      if (p < pdf.numPages) children.push(new Paragraph({ pageBreakBefore: true }));
-    }
-
-    return await Packer.toBlob(new Document({ sections: [{ children }] }));
-  };
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', init);
+  } else {
+    init();
+  }
 })();
