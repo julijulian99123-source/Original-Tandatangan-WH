@@ -1,0 +1,1128 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Original Tandatangan WH</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+  <script src="https://unpkg.com/pdf-lib@1.17.1/dist/pdf-lib.min.js"></script>
+  <style>
+    :root {
+      --primary: #1D4ED8;
+      --primary-dark: #1E40AF;
+      --primary-soft: #EFF6FF;
+      --bg: #F8FAFC;
+      --canvas-bg: #E2E8F0;
+      --surface: #FFFFFF;
+      --border: #CBD5E1;
+      --text: #0F172A;
+      --muted: #475569;
+      --danger: #DC2626;
+      --radius: 16px;
+    }
+
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body {
+      margin: 0; padding: 0; height: 100%; width: 100%;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      background: var(--bg); color: var(--text); overflow: hidden;
+    }
+    button { font-family: inherit; border: none; background: none; cursor: pointer; color: inherit; padding: 0; }
+
+    .app-screen { display: none; flex-direction: column; height: 100%; width: 100%; position: relative; background: var(--bg); }
+    .app-screen.active { display: flex; }
+
+    /* BERANDA */
+    .home-header { padding: 16px 20px; display: flex; align-items: center; justify-content: space-between; background: var(--surface); border-bottom: 1px solid #E2E8F0; }
+    .home-brand { font-size: 19px; font-weight: 800; color: var(--primary); }
+    .home-body { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 24px; text-align: center; }
+    .hero-svg { width: 190px; height: 155px; margin-bottom: 16px; }
+    .hero-title { font-size: 24px; font-weight: 800; margin: 0 0 8px; }
+    .hero-sub { font-size: 15px; color: var(--muted); margin: 0 0 22px; max-width: 320px; line-height: 1.5; }
+    .dots { display: flex; gap: 8px; margin-bottom: 24px; }
+    .dot { width: 10px; height: 10px; border-radius: 50%; background: #CBD5E1; }
+    .dot.active { width: 26px; border-radius: 99px; background: var(--primary); }
+    .btn-pill { width: 100%; max-width: 360px; height: 56px; border-radius: 999px; background: var(--primary); color: #fff; font-size: 16px; font-weight: 700; box-shadow: 0 6px 16px rgba(29, 78, 216, 0.22); }
+
+    /* RIWAYAT */
+    .top-header { height: 64px; padding: 0 14px; background: var(--surface); border-bottom: 1px solid #E2E8F0; display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-shrink: 0; }
+    .top-title { font-size: 21px; font-weight: 800; }
+    .header-actions { display: flex; align-items: center; gap: 8px; }
+    .btn-chip { padding: 8px 14px; border-radius: 999px; font-size: 14px; font-weight: 700; border: 1.5px solid #93C5FD; background: var(--primary-soft); color: var(--primary); }
+    .btn-chip.danger { border-color: #FECACA; background: #FEF2F2; color: var(--danger); }
+    .list-scroll { flex: 1; overflow-y: auto; padding: 16px 16px 145px; }
+    .welcome-card { background: var(--primary-soft); border: 1.5px solid #BFDBFE; border-radius: var(--radius); padding: 16px; margin-bottom: 14px; }
+    .welcome-card p { margin: 0 0 12px; font-size: 15px; color: #1E3A8A; line-height: 1.5; font-weight: 500; }
+    .doc-card { background: var(--surface); border: 1.5px solid #E2E8F0; border-radius: 16px; padding: 14px; margin-bottom: 10px; display: flex; align-items: center; gap: 12px; }
+    .doc-card.selected { border-color: var(--primary); background: var(--primary-soft); }
+    .doc-check { width: 24px; height: 24px; accent-color: var(--primary); flex-shrink: 0; }
+    .doc-info { min-width: 0; flex: 1; cursor: pointer; }
+    .doc-name { font-size: 16px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .doc-meta { font-size: 13px; color: var(--muted); margin-top: 3px; }
+    .doc-share-btn { padding: 10px 14px; border-radius: 12px; background: var(--primary-soft); color: var(--primary); font-size: 14px; font-weight: 800; flex-shrink: 0; }
+    .floating-cta { position: fixed; left: 16px; right: 16px; bottom: 84px; display: flex; justify-content: center; pointer-events: none; }
+    .floating-cta .btn-pill { pointer-events: auto; }
+
+    /* NAV */
+    .bottom-nav { height: 72px; background: var(--surface); border-top: 1px solid #E2E8F0; display: flex; align-items: center; justify-content: space-around; flex-shrink: 0; }
+    .nav-item { flex: 1; height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; font-size: 13px; font-weight: 700; color: var(--muted); }
+    .nav-item .nav-pill { padding: 4px 18px; border-radius: 999px; font-size: 17px; }
+    .nav-item.active { color: var(--primary); }
+    .nav-item.active .nav-pill { background: var(--primary-soft); color: var(--primary); }
+
+    /* EDITOR TOP BAR */
+    .editor-top { min-height: 76px; padding: 6px 8px; background: var(--surface); border-bottom: 1.5px solid #CBD5E1; display: flex; align-items: center; justify-content: space-between; gap: 4px; flex-shrink: 0; }
+    .editor-top-left, .editor-top-right { display: flex; align-items: center; gap: 4px; }
+    .icon-btn-lg { width: 46px; height: 52px; border-radius: 12px; display: inline-flex; align-items: center; justify-content: center; font-size: 26px; font-weight: 900; color: var(--primary); }
+    .top-action { display: flex; flex-direction: column; align-items: center; justify-content: center; min-width: 58px; padding: 6px; border-radius: 12px; font-size: 14px; font-weight: 800; gap: 2px; }
+    .top-action .ico { font-size: 24px; line-height: 1; }
+    .top-action.primary { color: var(--primary); }
+    .top-action:disabled { opacity: 0.3; }
+
+    /* ZOOM BAR & FLOATING EDIT CHIP */
+    .zoom-bar { position: fixed; right: 12px; bottom: 90px; z-index: 25; display: flex; flex-direction: column; gap: 8px; background: rgba(255,255,255,0.96); border: 1.5px solid #CBD5E1; border-radius: 16px; padding: 8px; box-shadow: 0 6px 18px rgba(15,23,42,0.14); }
+    .zoom-btn { width: 48px; height: 44px; border-radius: 11px; background: var(--primary-soft); color: var(--primary); font-size: 22px; font-weight: 900; }
+    .zoom-label { text-align: center; font-size: 12px; font-weight: 800; }
+
+    .selected-bar {
+      position: fixed; left: 12px; bottom: 90px; z-index: 26;
+      display: none; align-items: center; gap: 8px;
+      background: #FFFFFF; border: 1.5px solid var(--primary); border-radius: 16px;
+      padding: 8px 12px; box-shadow: 0 6px 18px rgba(15,23,42,0.18);
+    }
+    .selected-bar.show { display: flex; }
+    .sel-btn { padding: 8px 12px; border-radius: 10px; background: var(--primary-soft); color: var(--primary); font-size: 14px; font-weight: 800; }
+    .sel-btn.danger { background: #FEF2F2; color: var(--danger); }
+
+    .editor-canvas-wrap {
+      flex: 1;
+      overflow: auto;
+      background: var(--canvas-bg);
+      padding: 20px 16px 130px;
+      display: block;
+      -webkit-overflow-scrolling: touch;
+    }
+    .pdf-pages-inner {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 18px;
+      min-width: 100%;
+      width: max-content;
+    }
+    .pdf-page-box { position: relative; background: #fff; box-shadow: 0 4px 14px rgba(15,23,42,0.16); user-select: none; }
+    .pdf-page-box canvas { display: block; width: 100%; height: auto; }
+
+    .anno-item { position: absolute; cursor: move; touch-action: none; border: 2px dashed transparent; display: flex; align-items: center; justify-content: center; }
+    .anno-item.selected { border-color: var(--primary); background: rgba(29,78,216,0.06); }
+    .anno-item img, .anno-item svg { width: 100%; height: 100%; display: block; pointer-events: none; }
+    .anno-del { display: none; position: absolute; top: -16px; right: -16px; width: 32px; height: 32px; border-radius: 50%; background: var(--danger); color: #fff; font-size: 18px; font-weight: 900; align-items: center; justify-content: center; }
+    .anno-resize { display: none; position: absolute; bottom: -14px; right: -14px; width: 28px; height: 28px; border-radius: 50%; background: var(--primary); border: 3px solid #fff; cursor: nwse-resize; }
+    .anno-item.selected .anno-del, .anno-item.selected .anno-resize { display: flex; }
+
+    .editor-bottom { height: 74px; background: var(--surface); border-top: 1.5px solid #CBD5E1; display: flex; align-items: center; justify-content: space-around; flex-shrink: 0; }
+    .tool-btn { flex: 1; height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; font-size: 14px; font-weight: 800; }
+
+    /* SHEETS */
+    .sheet-backdrop { position: fixed; inset: 0; background: rgba(15,23,42,0.45); display: none; align-items: flex-end; justify-content: center; z-index: 60; }
+    .sheet-backdrop.open { display: flex; }
+    .sheet { width: 100%; max-width: 560px; background: var(--surface); border-radius: 22px 22px 0 0; padding: 12px 18px 26px; max-height: 88vh; overflow-y: auto; }
+    .sheet-handle { width: 44px; height: 5px; border-radius: 99px; background: #CBD5E1; margin: 0 auto 12px; }
+    .sheet-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; }
+    .sheet-title { font-size: 18px; font-weight: 800; }
+
+    .sig-pad-wrap { width: 100%; height: 220px; background: #fff; border: 2px dashed #93C5FD; border-radius: 14px; overflow: hidden; touch-action: none; margin-bottom: 12px; }
+    #sigCanvas { width: 100%; height: 100%; display: block; }
+    .row-ctrl { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 12px; font-size: 14px; font-weight: 700; }
+    .color-dot { width: 32px; height: 32px; border-radius: 50%; border: 2px solid #CBD5E1; }
+    .color-dot.active { border-color: var(--primary); box-shadow: 0 0 0 3px #BFDBFE; transform: scale(1.08); }
+    .size-btn { width: 38px; height: 36px; border-radius: 10px; border: 1.5px solid #CBD5E1; font-weight: 800; }
+    .size-btn.active { background: var(--primary-soft); border-color: var(--primary); color: var(--primary); }
+    .eyedrop-btn { padding: 7px 12px; border-radius: 10px; border: 1.5px solid var(--primary); background: var(--primary-soft); color: var(--primary); font-size: 13px; font-weight: 800; }
+    .eyedrop-btn.active { background: var(--primary); color: #fff; }
+
+    .sheet-actions { display: flex; gap: 12px; margin-top: 10px; }
+    .btn-outline { flex: 1; height: 52px; border-radius: 999px; border: 1.5px solid var(--border); font-size: 15px; font-weight: 700; }
+    .btn-outline.danger { color: var(--danger); border-color: #FECACA; }
+    .btn-primary { flex: 1.3; height: 52px; border-radius: 999px; background: var(--primary); color: #fff; font-size: 15px; font-weight: 700; }
+
+    .shape-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 14px; }
+    .shape-card { height: 84px; border-radius: 14px; background: var(--primary-soft); border: 1.5px solid #DBEAFE; color: #1E3A8A; font-size: 32px; font-weight: 800; }
+    .more-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px 8px; margin-bottom: 12px; }
+    .more-item { display: flex; flex-direction: column; align-items: center; gap: 6px; font-size: 13px; font-weight: 700; text-align: center; }
+    .more-icon { width: 58px; height: 58px; border-radius: 16px; background: var(--primary-soft); color: var(--primary); display: flex; align-items: center; justify-content: center; font-size: 21px; font-weight: 800; border: 1.5px solid #DBEAFE; }
+
+    .text-input-box { width: 100%; min-height: 86px; border: 1.5px solid var(--border); border-radius: 14px; padding: 12px; font-size: 16px; outline: none; resize: none; margin-bottom: 12px; }
+    .info-box { background: var(--bg); border: 1.5px solid #E2E8F0; border-radius: 16px; padding: 16px; line-height: 1.75; font-size: 15px; }
+    .save-option-card { width: 100%; text-align: left; padding: 16px; border-radius: 16px; border: 1.5px solid #CBD5E1; background: var(--surface); margin-bottom: 10px; }
+    .save-option-card.primary-card { border-color: var(--primary); background: var(--primary-soft); }
+
+    .toast { position: fixed; bottom: 92px; left: 50%; transform: translateX(-50%); background: #0F172A; color: #fff; padding: 11px 20px; border-radius: 999px; font-size: 14px; font-weight: 700; z-index: 99; display: none; }
+    .toast.show { display: block; }
+  </style>
+</head>
+<body>
+
+  <input type="file" id="pdfFileInput" accept="application/pdf" hidden />
+  <input type="file" id="imgFileInput" accept="image/*" hidden />
+
+  <!-- SCREEN 1: BERANDA -->
+  <section id="screenHome" class="app-screen active">
+    <header class="home-header">
+      <div class="home-brand">Original Tandatangan WH</div>
+      <span style="font-size:12px;font-weight:800;color:#1D4ED8;background:#EFF6FF;padding:5px 12px;border-radius:99px;">Offline v1.2.1</span>
+    </header>
+    <div class="home-body">
+      <svg class="hero-svg" viewBox="0 0 220 180" fill="none">
+        <circle cx="110" cy="90" r="64" fill="#EFF6FF" stroke="#BFDBFE" stroke-width="2" stroke-dasharray="6 6"/>
+        <rect x="44" y="42" width="132" height="96" rx="16" fill="#FFFFFF" stroke="#93C5FD" stroke-width="2"/>
+        <circle cx="110" cy="90" r="26" fill="#1D4ED8"/>
+        <path d="M110 78V102M98 90H122" stroke="#FFFFFF" stroke-width="5" stroke-linecap="round"/>
+      </svg>
+      <h1 class="hero-title" id="heroTitle">Pilih Dokumen PDF</h1>
+      <p class="hero-sub" id="heroSub">Cubitin layar untuk zoom, edit warna TTD kapan saja, simpan timpa/baru, dan share otomatis PDF.</p>
+      <div class="dots">
+        <span class="dot active" data-slide="0"></span>
+        <span class="dot" data-slide="1"></span>
+        <span class="dot" data-slide="2"></span>
+      </div>
+      <button class="btn-pill" id="btnPickPdfHome">Tandatangani Dokumen</button>
+    </div>
+    <nav class="bottom-nav">
+      <button class="nav-item active" data-go="screenHome"><span class="nav-pill">✎</span><span>Tanda Tangan</span></button>
+      <button class="nav-item" data-go="screenList"><span class="nav-pill">TT</span><span>Editor</span></button>
+      <button class="nav-item" data-open-info="1"><span class="nav-pill">☰</span><span>Lebih</span></button>
+    </nav>
+  </section>
+
+  <!-- SCREEN 2: RIWAYAT -->
+  <section id="screenList" class="app-screen">
+    <header class="top-header">
+      <div class="top-title">Edit dokumen</div>
+      <div class="header-actions" id="normalHeaderActions">
+        <button class="btn-chip" id="btnToggleSelect">Pilih</button>
+      </div>
+      <div class="header-actions" id="selectHeaderActions" style="display:none;">
+        <button class="btn-chip" id="btnShareSelected">Bagikan PDF</button>
+        <button class="btn-chip danger" id="btnDeleteSelected">Hapus</button>
+        <button class="btn-chip" id="btnCancelSelect">Batal</button>
+      </div>
+    </header>
+    <div class="list-scroll">
+      <div class="welcome-card">
+        <p>Semua proses dilakukan <b>100% offline</b>. Ketuk dokumen untuk mengedit ulang, atau tekan <b>Pilih</b> untuk share beberapa PDF sekaligus.</p>
+        <button class="btn-chip" id="btnPickPdfSoft">+ Pilih File PDF</button>
+      </div>
+      <div id="historyList"></div>
+    </div>
+    <div class="floating-cta">
+      <button class="btn-pill" id="btnPickPdfList">Isi dan tandatangani dokumen</button>
+    </div>
+    <nav class="bottom-nav">
+      <button class="nav-item" data-go="screenHome"><span class="nav-pill">✎</span><span>Tanda Tangan</span></button>
+      <button class="nav-item active" data-go="screenList"><span class="nav-pill">TT</span><span>Editor</span></button>
+      <button class="nav-item" data-open-info="1"><span class="nav-pill">☰</span><span>Lebih</span></button>
+    </nav>
+  </section>
+
+  <!-- SCREEN 3: EDITOR -->
+  <section id="screenEditor" class="app-screen">
+    <header class="editor-top">
+      <div class="editor-top-left">
+        <button class="icon-btn-lg" id="btnBackList" title="Kembali">←</button>
+        <button class="top-action" id="btnUndo" disabled><span class="ico">↶</span><span>Undo</span></button>
+        <button class="top-action" id="btnRedo" disabled><span class="ico">↷</span><span>Redo</span></button>
+      </div>
+      <div class="editor-top-right">
+        <button class="top-action" id="btnSharePdf"><span class="ico">↗</span><span>Bagikan</span></button>
+        <button class="top-action primary" id="btnSavePdf"><span class="ico">⬇</span><span>Simpan</span></button>
+        <button class="top-action" data-open-info="1"><span class="ico">⋮</span><span>Lebih</span></button>
+      </div>
+    </header>
+
+    <main class="editor-canvas-wrap" id="pdfPagesContainer"></main>
+
+    <div id="selectedBar" class="selected-bar">
+      <button class="sel-btn" id="btnEditSelectedItem">✎ Warna / Edit</button>
+      <button class="sel-btn danger" id="btnDeleteSelectedItem">Hapus</button>
+    </div>
+
+    <div class="zoom-bar">
+      <button class="zoom-btn" id="btnZoomIn">+</button>
+      <div class="zoom-label" id="zoomLabel">100%</div>
+      <button class="zoom-btn" id="btnZoomOut">−</button>
+      <button class="zoom-btn" id="btnZoomReset" style="font-size:12px;">1x</button>
+    </div>
+
+    <footer class="editor-bottom">
+      <button class="tool-btn" id="toolText"><span style="font-size:20px;font-weight:900;">TT</span><span>Teks</span></button>
+      <button class="tool-btn" id="toolSign"><span style="font-size:20px;">✎</span><span>Tandatangani</span></button>
+      <button class="tool-btn" id="toolShape"><span style="font-size:20px;">◩</span><span>Bentuk</span></button>
+      <button class="tool-btn" id="toolMore"><span style="font-size:20px;">▦</span><span>Lebih</span></button>
+    </footer>
+  </section>
+
+  <!-- SHEET TANDA TANGAN -->
+  <div id="sheetSign" class="sheet-backdrop">
+    <div class="sheet">
+      <div class="sheet-handle"></div>
+      <div class="sheet-header">
+        <button class="icon-btn-lg" data-close="sheetSign">←</button>
+        <span class="sheet-title">Tanda Tangan</span>
+        <span style="width:46px;"></span>
+      </div>
+      <div class="sig-pad-wrap"><canvas id="sigCanvas"></canvas></div>
+      <div class="row-ctrl">
+        <span>Tebal</span>
+        <button class="size-btn" data-size="2">S</button>
+        <button class="size-btn active" data-size="4">M</button>
+        <button class="size-btn" data-size="7">L</button>
+      </div>
+      <div class="row-ctrl" id="sigColors">
+        <span>Warna</span>
+        <button class="color-dot active" data-color="#0F172A" style="background:#0F172A;"></button>
+        <button class="color-dot" data-color="#1D4ED8" style="background:#1D4ED8;"></button>
+        <button class="color-dot" data-color="#1E3A8A" style="background:#1E3A8A;"></button>
+        <button class="color-dot" data-color="#DC2626" style="background:#DC2626;"></button>
+      </div>
+      <div class="sheet-actions">
+        <button class="btn-outline danger" id="btnClearSig">Hapus</button>
+        <button class="btn-primary" id="btnConfirmSig">Konfirmasi</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- SHEET BENTUK -->
+  <div id="sheetShape" class="sheet-backdrop">
+    <div class="sheet">
+      <div class="sheet-handle"></div>
+      <div class="sheet-header">
+        <button class="icon-btn-lg" data-close="sheetShape">←</button>
+        <span class="sheet-title">Bentuk</span>
+        <span style="width:46px;"></span>
+      </div>
+      <div class="shape-grid">
+        <button class="shape-card" data-shape="rect">■</button>
+        <button class="shape-card" data-shape="circle">●</button>
+        <button class="shape-card" data-shape="cross">×</button>
+        <button class="shape-card" data-shape="check">✓</button>
+        <button class="shape-card" data-shape="dot">•</button>
+        <button class="shape-card" data-shape="line">−</button>
+      </div>
+      <div class="row-ctrl" id="shapeColors">
+        <span>Warna</span>
+        <button class="color-dot active" data-color="#1E3A8A" style="background:#1E3A8A;"></button>
+        <button class="color-dot" data-color="#1D4ED8" style="background:#1D4ED8;"></button>
+        <button class="color-dot" data-color="#0F172A" style="background:#0F172A;"></button>
+        <button class="color-dot" data-color="#DC2626" style="background:#DC2626;"></button>
+        <button class="color-dot" data-color="#15803D" style="background:#15803D;"></button>
+        <button class="color-dot" data-color="#FFFFFF" style="background:#FFFFFF;"></button>
+        <button class="eyedrop-btn" id="btnPickShapeEyedropper">Pipet Layar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- SHEET ALAT LEBIH -->
+  <div id="sheetMore" class="sheet-backdrop">
+    <div class="sheet">
+      <div class="sheet-handle"></div>
+      <div class="more-grid">
+        <button class="more-item" id="moreText"><div class="more-icon">TT</div><span>Teks</span></button>
+        <button class="more-item" id="moreSign"><div class="more-icon">✎</div><span>Tandatangani</span></button>
+        <button class="more-item" id="moreShape"><div class="more-icon">◩</div><span>Bentuk</span></button>
+        <button class="more-item" id="moreDate"><div class="more-icon">18</div><span>Tanggal</span></button>
+        <button class="more-item" id="moreInitial"><div class="more-icon">AB</div><span>Inisial</span></button>
+        <button class="more-item" id="moreImage"><div class="more-icon">▣</div><span>Gambar</span></button>
+        <button class="more-item" id="moreWhiteout"><div class="more-icon">T/</div><span>Edit teks</span></button>
+        <button class="more-item" data-open-info="1"><div class="more-icon">ℹ</div><span>Info App</span></button>
+      </div>
+    </div>
+  </div>
+
+  <!-- SHEET TEKS + BG + EYEDROPPER -->
+  <div id="sheetText" class="sheet-backdrop">
+    <div class="sheet">
+      <div class="sheet-handle"></div>
+      <div class="sheet-header">
+        <button class="icon-btn-lg" data-close="sheetText">←</button>
+        <span class="sheet-title" id="sheetTextTitle">Tambah Teks</span>
+        <span style="width:46px;"></span>
+      </div>
+      <textarea id="textInputBox" class="text-input-box" placeholder="Tulis teks Anda di sini..."></textarea>
+      <div class="row-ctrl" id="textColors">
+        <span>Warna Teks</span>
+        <button class="color-dot active" data-color="#0F172A" style="background:#0F172A;"></button>
+        <button class="color-dot" data-color="#1D4ED8" style="background:#1D4ED8;"></button>
+        <button class="color-dot" data-color="#DC2626" style="background:#DC2626;"></button>
+        <button class="color-dot" data-color="#FFFFFF" style="background:#FFFFFF;"></button>
+        <button class="eyedrop-btn" id="btnEyedropText">Pipet Teks</button>
+      </div>
+      <div class="row-ctrl">
+        <label style="display:flex;align-items:center;gap:6px;cursor:pointer;">
+          <input type="checkbox" id="toggleBgCheck" style="width:22px;height:22px;" />
+          <span>Gunakan BG</span>
+        </label>
+      </div>
+      <div class="row-ctrl" id="bgColors">
+        <span>Warna BG</span>
+        <button class="color-dot active" data-color="#FFFFFF" style="background:#FFFFFF;"></button>
+        <button class="color-dot" data-color="#FEF08A" style="background:#FEF08A;"></button>
+        <button class="color-dot" data-color="#DBEAFE" style="background:#DBEAFE;"></button>
+        <button class="color-dot" data-color="#0F172A" style="background:#0F172A;"></button>
+        <button class="eyedrop-btn" id="btnEyedropBg">Pipet BG</button>
+      </div>
+      <div class="sheet-actions">
+        <button class="btn-outline" data-close="sheetText">Batal</button>
+        <button class="btn-primary" id="btnConfirmText">Konfirmasi</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- SHEET EDIT WARNA ITEM TERPASANG -->
+  <div id="sheetEditItem" class="sheet-backdrop">
+    <div class="sheet">
+      <div class="sheet-handle"></div>
+      <div class="sheet-header">
+        <span class="sheet-title" id="editItemTitle">Edit Warna Item</span>
+        <button class="icon-btn-lg" data-close="sheetEditItem">✕</button>
+      </div>
+      <div id="editTextWrap" style="display:none;">
+        <textarea id="editItemTextBox" class="text-input-box"></textarea>
+        <div class="row-ctrl">
+          <label style="display:flex;align-items:center;gap:6px;cursor:pointer;">
+            <input type="checkbox" id="editToggleBg" style="width:22px;height:22px;" />
+            <span>Gunakan BG</span>
+          </label>
+        </div>
+        <div class="row-ctrl" id="editBgColors">
+          <span>BG</span>
+          <button class="color-dot" data-color="#FFFFFF" style="background:#FFFFFF;"></button>
+          <button class="color-dot" data-color="#FEF08A" style="background:#FEF08A;"></button>
+          <button class="color-dot" data-color="#DBEAFE" style="background:#DBEAFE;"></button>
+          <button class="color-dot" data-color="#0F172A" style="background:#0F172A;"></button>
+          <button class="eyedrop-btn" id="btnEyedropEditBg">Pipet BG</button>
+        </div>
+      </div>
+      <div class="row-ctrl" id="editMainColors">
+        <span>Warna</span>
+        <button class="color-dot" data-color="#0F172A" style="background:#0F172A;"></button>
+        <button class="color-dot" data-color="#1E3A8A" style="background:#1E3A8A;"></button>
+        <button class="color-dot" data-color="#1D4ED8" style="background:#1D4ED8;"></button>
+        <button class="color-dot" data-color="#DC2626" style="background:#DC2626;"></button>
+        <button class="color-dot" data-color="#15803D" style="background:#15803D;"></button>
+        <button class="color-dot" data-color="#FFFFFF" style="background:#FFFFFF;"></button>
+        <button class="eyedrop-btn" id="btnEyedropEditMain">Pipet Layar</button>
+      </div>
+      <div class="sheet-actions">
+        <button class="btn-outline" data-close="sheetEditItem">Batal</button>
+        <button class="btn-primary" id="btnApplyEditItem">Terapkan</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- SHEET OPSI SIMPAN (2 PILIHAN) -->
+  <div id="sheetSaveMode" class="sheet-backdrop">
+    <div class="sheet">
+      <div class="sheet-handle"></div>
+      <div class="sheet-header">
+        <span class="sheet-title">Pilih Cara Simpan PDF</span>
+        <button class="icon-btn-lg" data-close="sheetSaveMode">✕</button>
+      </div>
+      <button class="save-option-card primary-card" id="btnSaveOverwrite">
+        <div style="font-size:16px;font-weight:800;color:#1D4ED8;">Timpa File Asli</div>
+        <div style="font-size:13.5px;color:#334155;margin-top:3px;">Ganti isi dokumen yang sedang dibuka di riwayat & unduhan.</div>
+      </button>
+      <button class="save-option-card" id="btnSaveAsNew">
+        <div style="font-size:16px;font-weight:800;color:#0F172A;">Simpan Baru</div>
+        <div style="font-size:13.5px;color:#475569;margin-top:3px;">Buat salinan PDF baru (otomatis diberi akhiran _WH_Signed.pdf).</div>
+      </button>
+    </div>
+  </div>
+
+  <!-- SHEET INFO APLIKASI -->
+  <div id="sheetInfo" class="sheet-backdrop">
+    <div class="sheet">
+      <div class="sheet-handle"></div>
+      <div class="sheet-header">
+        <span class="sheet-title">Tentang Aplikasi</span>
+        <button class="icon-btn-lg" data-close="sheetInfo">✕</button>
+      </div>
+      <div class="info-box">
+        <div><b>Nama Aplikasi:</b> Original Tandatangan WH</div>
+        <div><b>Versi:</b> 1.2.1</div>
+        <div><b>Tanggal Pembuatan:</b> 18 Desember 2026</div>
+        <div><b>Pembuat Aplikasi:</b> ItsRe ( Muhamad Riswan Riswandi )</div>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast"></div>
+
+  <script>
+    if (window.pdfjsLib) {
+      pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+    }
+
+    const META_KEY = 'wh_sign_meta_v4';
+    const DB_NAME = 'wh_sign_db_v4';
+    const STORE_NAME = 'pdfs';
+
+    let db = null, currentPdfBytes = null, currentFileName = 'dokumen.pdf', currentEditCount = 0;
+    let pageBoxes = [], annotations = [], undoStack = [], redoStack = [];
+    let zoomScale = 1, selectedAnnoId = null, editingAnnoId = null;
+
+    let textMode = 'text', textColor = '#0F172A', bgColor = '#FFFFFF', shapeColor = '#1E3A8A';
+    let editMainColor = '#0F172A', editBgColor = '#FFFFFF';
+    let eyedropTarget = null, selectMode = false, selectedNames = new Set();
+
+    const $ = id => document.getElementById(id);
+    const containerEl = $('pdfPagesContainer');
+
+    function showToast(msg) {
+      const t = $('toast'); t.textContent = msg; t.classList.add('show');
+      clearTimeout(window._t); window._t = setTimeout(() => t.classList.remove('show'), 2300);
+    }
+
+    function ensurePdfName(name) {
+      const clean = (name || 'dokumen').replace(/\.pdf$/i, '').trim() || 'dokumen';
+      return clean + '.pdf';
+    }
+
+    function syncGroupDots(groupId, activeColor) {
+      document.querySelectorAll(`#${groupId} .color-dot`).forEach(dot => {
+        dot.classList.toggle('active', dot.dataset.color.toUpperCase() === activeColor.toUpperCase());
+      });
+    }
+
+    function syncAllColorDots() {
+      syncGroupDots('sigColors', sigColor);
+      syncGroupDots('shapeColors', shapeColor);
+      syncGroupDots('textColors', textColor);
+      syncGroupDots('bgColors', bgColor);
+      syncGroupDots('editMainColors', editMainColor);
+      syncGroupDots('editBgColors', editBgColor);
+    }
+
+    function openDb() {
+      return new Promise(resolve => {
+        if (db) return resolve(db);
+        const req = indexedDB.open(DB_NAME, 1);
+        req.onupgradeneeded = () => req.result.createObjectStore(STORE_NAME);
+        req.onsuccess = () => { db = req.result; resolve(db); };
+        req.onerror = () => resolve(null);
+      });
+    }
+    async function savePdfBlob(name, bytes) {
+      const d = await openDb(); if (!d) return;
+      const tx = d.transaction(STORE_NAME, 'readwrite');
+      tx.objectStore(STORE_NAME).put(bytes.slice(), ensurePdfName(name));
+    }
+    async function getPdfBlob(name) {
+      const d = await openDb(); if (!d) return null;
+      return new Promise(resolve => {
+        const req = d.transaction(STORE_NAME, 'readonly').objectStore(STORE_NAME).get(ensurePdfName(name));
+        req.onsuccess = () => resolve(req.result ? new Uint8Array(req.result) : null);
+        req.onerror = () => resolve(null);
+      });
+    }
+    async function deletePdfBlob(name) {
+      const d = await openDb(); if (!d) return;
+      d.transaction(STORE_NAME, 'readwrite').objectStore(STORE_NAME).delete(ensurePdfName(name));
+    }
+
+    function showScreen(id) {
+      document.querySelectorAll('.app-screen').forEach(s => s.classList.remove('active'));
+      $(id).classList.add('active');
+      if (id === 'screenList') renderHistory();
+    }
+    function openSheet(id) { syncAllColorDots(); $(id).classList.add('open'); }
+    function closeSheet(id) { $(id).classList.remove('open'); }
+
+    document.querySelectorAll('[data-go]').forEach(b => b.addEventListener('click', () => showScreen(b.dataset.go)));
+    document.querySelectorAll('[data-close]').forEach(b => b.addEventListener('click', () => closeSheet(b.dataset.close)));
+    document.querySelectorAll('[data-open-info]').forEach(b => b.addEventListener('click', () => { closeSheet('sheetMore'); openSheet('sheetInfo'); }));
+    document.querySelectorAll('.sheet-backdrop').forEach(bd => bd.addEventListener('click', e => { if (e.target === bd) bd.classList.remove('open'); }));
+
+    // Carousel
+    const slides = [
+      { t: 'Pilih Dokumen PDF', s: 'Cubitin layar untuk zoom, edit warna TTD kapan saja, simpan timpa/baru, dan share otomatis PDF.' },
+      { t: 'Bentuk & TTD Konsisten', s: 'Perbesar/perkecil tanpa bug ukuran serta sedot warna langsung dari layar PDF.' },
+      { t: 'Riwayat Siap Share PDF', s: 'Pilih satu atau beberapa dokumen lalu bagikan langsung dalam format PDF.' }
+    ];
+    let sIdx = 0;
+    document.querySelectorAll('.dot').forEach(d => d.addEventListener('click', () => {
+      sIdx = Number(d.dataset.slide);
+      document.querySelectorAll('.dot').forEach((x, i) => x.classList.toggle('active', i === sIdx));
+      $('heroTitle').textContent = slides[sIdx].t; $('heroSub').textContent = slides[sIdx].s;
+    }));
+
+    // Riwayat & Share PDF
+    function loadMeta() { try { return JSON.parse(localStorage.getItem(META_KEY) || '[]'); } catch { return []; } }
+    function saveMeta(list) { localStorage.setItem(META_KEY, JSON.stringify(list.slice(0, 60))); }
+    function recordMeta(name, bytesLen, edits) {
+      const pdfName = ensurePdfName(name);
+      const list = loadMeta().filter(x => x.name !== pdfName);
+      list.unshift({ name: pdfName, size: Math.max(1, Math.round(bytesLen / 1024)) + ' KB', edits, time: new Date().toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' }) });
+      saveMeta(list);
+    }
+
+    function uint8ToBase64(bytes) {
+      let binary = '';
+      const chunk = 0x8000;
+      for (let i = 0; i < bytes.length; i += chunk) {
+        binary += String.fromCharCode.apply(null, bytes.subarray(i, i + chunk));
+      }
+      return btoa(binary);
+    }
+
+    async function sharePdfFiles(filesMeta) {
+      const prepared = [];
+      for (const item of filesMeta) {
+        const pdfName = ensurePdfName(item.name);
+        const bytes = item.bytes || await getPdfBlob(pdfName);
+        if (bytes) prepared.push({ name: pdfName, bytes });
+      }
+      if (!prepared.length) { showToast('File PDF tidak ditemukan'); return; }
+
+      const cap = window.Capacitor;
+      if (cap && cap.Plugins && cap.Plugins.Filesystem && cap.Plugins.Share) {
+        try {
+          const uris = [];
+          for (const f of prepared) {
+            const saved = await cap.Plugins.Filesystem.writeFile({
+              path: f.name,
+              data: uint8ToBase64(f.bytes),
+              directory: 'CACHE'
+            });
+            uris.push(saved.uri);
+          }
+          if (uris.length === 1) {
+            await cap.Plugins.Share.share({
+              title: prepared[0].name,
+              text: 'Dokumen PDF dari Original Tandatangan WH',
+              url: uris[0],
+              dialogTitle: 'Bagikan PDF ke Aplikasi'
+            });
+            return;
+          }
+          try {
+            await cap.Plugins.Share.share({
+              title: 'Dokumen PDF WH',
+              files: uris,
+              dialogTitle: 'Bagikan PDF ke Aplikasi'
+            });
+            return;
+          } catch (_) {
+            for (let i = 0; i < uris.length; i++) {
+              await cap.Plugins.Share.share({
+                title: prepared[i].name,
+                url: uris[i],
+                dialogTitle: `Bagikan ${prepared[i].name}`
+              });
+            }
+            return;
+          }
+        } catch (_) {
+          showToast('Menu share native gagal dibuka');
+        }
+      }
+
+      const files = prepared.map(f => new File([f.bytes], f.name, { type: 'application/pdf' }));
+      if (navigator.canShare && navigator.canShare({ files })) {
+        await navigator.share({ files, title: files[0].name });
+      } else {
+        files.forEach(f => {
+          const url = URL.createObjectURL(f);
+          const a = document.createElement('a'); a.href = url; a.download = f.name; a.click();
+          URL.revokeObjectURL(url);
+        });
+        showToast('Diunduh sebagai PDF');
+      }
+    }
+
+    function updateSelectBar() {
+      $('normalHeaderActions').style.display = selectMode ? 'none' : 'flex';
+      $('selectHeaderActions').style.display = selectMode ? 'flex' : 'none';
+    }
+
+    function renderHistory() {
+      const list = loadMeta(), box = $('historyList');
+      if (!list.length) { box.innerHTML = '<div style="text-align:center;color:#475569;font-size:15px;padding:28px 12px;">Belum ada dokumen tersimpan.</div>'; return; }
+      box.innerHTML = list.map(item => {
+        const checked = selectedNames.has(item.name);
+        return `
+          <div class="doc-card ${checked ? 'selected' : ''}" data-name="${encodeURIComponent(item.name)}">
+            ${selectMode ? `<input type="checkbox" class="doc-check" ${checked ? 'checked' : ''} />` : ''}
+            <div class="doc-info">
+              <div class="doc-name">${item.name}</div>
+              <div class="doc-meta">${item.edits} Editan • ${item.size} • ${item.time}</div>
+            </div>
+            <button class="doc-share-btn" data-share-name="${encodeURIComponent(item.name)}">PDF</button>
+          </div>
+        `;
+      }).join('');
+
+      box.querySelectorAll('.doc-card').forEach(card => {
+        const name = decodeURIComponent(card.dataset.name);
+        card.addEventListener('click', async e => {
+          if (e.target.dataset.shareName) return;
+          if (selectMode) { selectedNames.has(name) ? selectedNames.delete(name) : selectedNames.add(name); renderHistory(); return; }
+          const bytes = await getPdfBlob(name);
+          if (!bytes) { showToast('Pilih ulang file PDF asli'); return; }
+          currentFileName = name; currentPdfBytes = bytes; annotations = []; undoStack = []; redoStack = []; selectedAnnoId = null; zoomScale = 1;
+          await renderPdfPages(bytes); showScreen('screenEditor');
+        });
+      });
+
+      box.querySelectorAll('[data-share-name]').forEach(btn => {
+        btn.addEventListener('click', async e => { e.stopPropagation(); await sharePdfFiles([{ name: decodeURIComponent(btn.dataset.shareName) }]); });
+      });
+    }
+
+    $('btnToggleSelect').addEventListener('click', () => { selectMode = true; selectedNames.clear(); updateSelectBar(); renderHistory(); });
+    $('btnCancelSelect').addEventListener('click', () => { selectMode = false; selectedNames.clear(); updateSelectBar(); renderHistory(); });
+    $('btnDeleteSelected').addEventListener('click', async () => {
+      for (const n of selectedNames) await deletePdfBlob(n);
+      saveMeta(loadMeta().filter(x => !selectedNames.has(x.name)));
+      selectedNames.clear(); selectMode = false; updateSelectBar(); renderHistory(); showToast('Dokumen dihapus');
+    });
+    $('btnShareSelected').addEventListener('click', async () => {
+      if (!selectedNames.size) { showToast('Pilih minimal 1 dokumen'); return; }
+      await sharePdfFiles([...selectedNames].map(name => ({ name })));
+    });
+
+    ['btnPickPdfHome', 'btnPickPdfList', 'btnPickPdfSoft'].forEach(id => $(id).addEventListener('click', () => $('pdfFileInput').click()));
+    $('btnBackList').addEventListener('click', () => showScreen('screenList'));
+
+    $('pdfFileInput').addEventListener('change', async e => {
+      const file = e.target.files[0]; if (!file) return;
+      currentFileName = ensurePdfName(file.name); currentEditCount = 0;
+      currentPdfBytes = new Uint8Array(await file.arrayBuffer());
+      await savePdfBlob(currentFileName, currentPdfBytes);
+      recordMeta(currentFileName, currentPdfBytes.byteLength, 0);
+      annotations = []; undoStack = []; redoStack = []; zoomScale = 1; selectedAnnoId = null;
+      await renderPdfPages(currentPdfBytes); showScreen('screenEditor'); e.target.value = '';
+    });
+
+    // Pinch-to-Zoom yang mengikuti titik tengah cubitan jari
+    let pinchStartDist = 0, pinchStartZoom = 1, pinchRatioX = 0.5, pinchRatioY = 0.5;
+    containerEl.addEventListener('touchstart', e => {
+      if (e.touches.length === 2) {
+        const t0 = e.touches[0], t1 = e.touches[1];
+        pinchStartDist = Math.hypot(t0.clientX - t1.clientX, t0.clientY - t1.clientY);
+        pinchStartZoom = zoomScale;
+        const rect = containerEl.getBoundingClientRect();
+        const midX = (t0.clientX + t1.clientX) / 2 - rect.left + containerEl.scrollLeft;
+        const midY = (t0.clientY + t1.clientY) / 2 - rect.top + containerEl.scrollTop;
+        pinchRatioX = midX / Math.max(1, containerEl.scrollWidth);
+        pinchRatioY = midY / Math.max(1, containerEl.scrollHeight);
+      }
+    }, { passive: true });
+
+    containerEl.addEventListener('touchmove', e => {
+      if (e.touches.length === 2 && pinchStartDist > 0) {
+        e.preventDefault();
+        const t0 = e.touches[0], t1 = e.touches[1];
+        const dist = Math.hypot(t0.clientX - t1.clientX, t0.clientY - t1.clientY);
+        const nextZoom = Math.max(0.6, Math.min(3.5, Number((pinchStartZoom * (dist / pinchStartDist)).toFixed(2))));
+        setZoom(nextZoom, pinchRatioX, pinchRatioY);
+      }
+    }, { passive: false });
+
+    containerEl.addEventListener('touchend', () => { pinchStartDist = 0; });
+
+    function setZoom(val, focusX = 0.5, focusY = 0.5) {
+      zoomScale = Math.max(0.6, Math.min(3.5, Number(val.toFixed(2))));
+      const baseW = Math.min(window.innerWidth - 32, 640);
+      pageBoxes.forEach(box => { box.style.width = (baseW * zoomScale) + 'px'; });
+      $('zoomLabel').textContent = Math.round(zoomScale * 100) + '%';
+      rebuildAnnotationsDOM(selectedAnnoId);
+      requestAnimationFrame(() => {
+        containerEl.scrollLeft = Math.max(0, (containerEl.scrollWidth * focusX) - (containerEl.clientWidth / 2));
+        containerEl.scrollTop = Math.max(0, (containerEl.scrollHeight * focusY) - (containerEl.clientHeight / 2));
+      });
+    }
+    $('btnZoomIn').addEventListener('click', () => setZoom(zoomScale + 0.25));
+    $('btnZoomOut').addEventListener('click', () => setZoom(zoomScale - 0.25));
+    $('btnZoomReset').addEventListener('click', () => setZoom(1));
+
+    async function renderPdfPages(bytes) {
+      if (!window.pdfjsLib) { showToast('PDF.js belum termuat'); return; }
+      containerEl.innerHTML = ''; pageBoxes = [];
+      const inner = document.createElement('div');
+      inner.className = 'pdf-pages-inner';
+      containerEl.appendChild(inner);
+
+      const pdf = await pdfjsLib.getDocument({ data: bytes.slice() }).promise;
+      const baseW = Math.min(window.innerWidth - 32, 640);
+      for (let p = 1; p <= pdf.numPages; p++) {
+        const page = await pdf.getPage(p);
+        const vp = page.getViewport({ scale: 1.6 });
+        const box = document.createElement('div');
+        box.className = 'pdf-page-box'; box.dataset.page = p - 1; box.style.width = (baseW * zoomScale) + 'px';
+        const canvas = document.createElement('canvas'); canvas.width = vp.width; canvas.height = vp.height;
+        await page.render({ canvasContext: canvas.getContext('2d'), viewport: vp }).promise;
+
+        canvas.addEventListener('click', e => {
+          if (!eyedropTarget) return;
+          const rect = canvas.getBoundingClientRect();
+          const px = Math.max(0, Math.min(canvas.width - 1, Math.floor((e.clientX - rect.left) * (canvas.width / rect.width))));
+          const py = Math.max(0, Math.min(canvas.height - 1, Math.floor((e.clientY - rect.top) * (canvas.height / rect.height))));
+          const [r, g, b] = canvas.getContext('2d').getImageData(px, py, 1, 1).data;
+          const hex = '#' + [r, g, b].map(v => v.toString(16).padStart(2, '0')).join('').toUpperCase();
+          if (eyedropTarget === 'shape') { shapeColor = hex; openSheet('sheetShape'); }
+          else if (eyedropTarget === 'text') { textColor = hex; openSheet('sheetText'); }
+          else if (eyedropTarget === 'bg') { bgColor = hex; $('toggleBgCheck').checked = true; openSheet('sheetText'); }
+          else if (eyedropTarget === 'editMain') { editMainColor = hex; openSheet('sheetEditItem'); }
+          else if (eyedropTarget === 'editBg') { editBgColor = hex; $('editToggleBg').checked = true; openSheet('sheetEditItem'); }
+          eyedropTarget = null;
+          document.querySelectorAll('.eyedrop-btn').forEach(x => x.classList.remove('active'));
+          showToast('Warna tersalin: ' + hex);
+        });
+
+        box.appendChild(canvas); inner.appendChild(box); pageBoxes.push(box);
+      }
+      $('zoomLabel').textContent = Math.round(zoomScale * 100) + '%';
+      rebuildAnnotationsDOM(selectedAnnoId);
+    }
+
+    // Undo / Redo
+    function pushUndo() { undoStack.push(JSON.stringify(annotations)); redoStack = []; updateUndoRedo(); }
+    function updateUndoRedo() { $('btnUndo').disabled = !undoStack.length; $('btnRedo').disabled = !redoStack.length; }
+    $('btnUndo').addEventListener('click', () => { if (!undoStack.length) return; redoStack.push(JSON.stringify(annotations)); annotations = JSON.parse(undoStack.pop()); selectedAnnoId = null; rebuildAnnotationsDOM(); updateUndoRedo(); });
+    $('btnRedo').addEventListener('click', () => { if (!redoStack.length) return; undoStack.push(JSON.stringify(annotations)); annotations = JSON.parse(redoStack.pop()); selectedAnnoId = null; rebuildAnnotationsDOM(); updateUndoRedo(); });
+
+    function updateSelectedBar() { $('selectedBar').classList.toggle('show', Boolean(selectedAnnoId)); }
+
+    function createShapeSvg(shapeType, color) {
+      const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+      svg.setAttribute('viewBox', '0 0 100 100');
+      let inner = '';
+      if (shapeType === 'rect') inner = `<rect x="12" y="12" width="76" height="76" rx="6" fill="${color}"/>`;
+      else if (shapeType === 'circle') inner = `<circle cx="50" cy="50" r="38" fill="${color}"/>`;
+      else if (shapeType === 'dot') inner = `<circle cx="50" cy="50" r="18" fill="${color}"/>`;
+      else if (shapeType === 'line') inner = `<rect x="10" y="42" width="80" height="16" rx="8" fill="${color}"/>`;
+      else if (shapeType === 'cross') inner = `<path d="M20 20 L80 80 M80 20 L20 80" stroke="${color}" stroke-width="16" stroke-linecap="round"/>`;
+      else inner = `<path d="M18 54 L42 78 L84 24" fill="none" stroke="${color}" stroke-width="16" stroke-linecap="round" stroke-linejoin="round"/>`;
+      svg.innerHTML = inner;
+      return svg;
+    }
+
+    function drawShapeToPngDataUrl(shapeType, color, size = 256) {
+      const c = document.createElement('canvas'); c.width = size; c.height = size;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = color; ctx.strokeStyle = color; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+      if (shapeType === 'rect') {
+        ctx.fillRect(size * 0.12, size * 0.12, size * 0.76, size * 0.76);
+      } else if (shapeType === 'circle') {
+        ctx.beginPath(); ctx.arc(size * 0.5, size * 0.5, size * 0.38, 0, Math.PI * 2); ctx.fill();
+      } else if (shapeType === 'dot') {
+        ctx.beginPath(); ctx.arc(size * 0.5, size * 0.5, size * 0.18, 0, Math.PI * 2); ctx.fill();
+      } else if (shapeType === 'line') {
+        ctx.fillRect(size * 0.10, size * 0.43, size * 0.80, size * 0.14);
+      } else if (shapeType === 'cross') {
+        ctx.lineWidth = size * 0.15;
+        ctx.beginPath(); ctx.moveTo(size * 0.2, size * 0.2); ctx.lineTo(size * 0.8, size * 0.8);
+        ctx.moveTo(size * 0.8, size * 0.2); ctx.lineTo(size * 0.2, size * 0.8); ctx.stroke();
+      } else {
+        ctx.lineWidth = size * 0.15;
+        ctx.beginPath(); ctx.moveTo(size * 0.18, size * 0.54); ctx.lineTo(size * 0.42, size * 0.78); ctx.lineTo(size * 0.84, size * 0.24); ctx.stroke();
+      }
+      return c.toDataURL('image/png');
+    }
+
+    function recolorSignatureDataUrl(dataUrl, hexColor) {
+      return new Promise(resolve => {
+        const img = new Image();
+        img.onload = () => {
+          const c = document.createElement('canvas'); c.width = img.width; c.height = img.height;
+          const ctx = c.getContext('2d');
+          ctx.drawImage(img, 0, 0);
+          ctx.globalCompositeOperation = 'source-in';
+          ctx.fillStyle = hexColor;
+          ctx.fillRect(0, 0, c.width, c.height);
+          resolve(c.toDataURL('image/png'));
+        };
+        img.onerror = () => resolve(dataUrl);
+        img.src = dataUrl;
+      });
+    }
+
+    function getActivePageIndex() {
+      if (!pageBoxes.length) return 0;
+      const mid = containerEl.scrollTop + containerEl.clientHeight * 0.4;
+      let best = 0, dist = Infinity;
+      pageBoxes.forEach((box, idx) => {
+        const center = box.offsetTop + box.offsetHeight / 2;
+        const d = Math.abs(center - mid);
+        if (d < dist) { dist = d; best = idx; }
+      });
+      return best;
+    }
+
+    function addAnnotation(obj) {
+      pushUndo(); currentEditCount++;
+      obj.id = 'a_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6);
+      obj.page = obj.page ?? getActivePageIndex();
+      obj.xPct = obj.xPct ?? 0.25; obj.yPct = obj.yPct ?? 0.35; obj.wPct = obj.wPct ?? 0.24;
+      annotations.push(obj); selectedAnnoId = obj.id; rebuildAnnotationsDOM(obj.id);
+    }
+
+    function rebuildAnnotationsDOM(selId = selectedAnnoId) {
+      document.querySelectorAll('.anno-item').forEach(el => el.remove());
+      annotations.forEach(a => {
+        const box = pageBoxes[a.page]; if (!box) return;
+        const el = document.createElement('div');
+        el.className = 'anno-item' + (a.id === selId ? ' selected' : '');
+        el.style.left = (a.xPct * 100) + '%'; el.style.top = (a.yPct * 100) + '%'; el.style.width = (a.wPct * 100) + '%';
+        if (a.type === 'shape') el.style.aspectRatio = '1 / 1';
+
+        if (a.type === 'shape') {
+          el.appendChild(createShapeSvg(a.shapeType, a.color || '#1E3A8A'));
+        } else if (a.type === 'image' || a.type === 'signature') {
+          const img = document.createElement('img');
+          img.src = a.dataUrl; img.style.width = '100%'; img.style.height = 'auto'; img.style.display = 'block'; img.draggable = false;
+          el.appendChild(img);
+        } else {
+          const span = document.createElement('div');
+          span.textContent = a.text; span.style.width = '100%'; span.style.color = a.color || '#0F172A';
+          span.style.fontWeight = a.bold ? '800' : '600'; span.style.whiteSpace = 'pre-wrap'; span.style.lineHeight = '1.15';
+          const boxPx = box.getBoundingClientRect().width * a.wPct;
+          span.style.fontSize = Math.max(12, Math.round(boxPx * (a.scaleFactor || 0.28))) + 'px';
+          if (a.bg) { span.style.background = a.bg; span.style.padding = '4px 8px'; span.style.borderRadius = '4px'; }
+          el.appendChild(span);
+        }
+
+        const del = document.createElement('button'); del.className = 'anno-del'; del.textContent = '×';
+        del.addEventListener('click', e => { e.stopPropagation(); pushUndo(); annotations = annotations.filter(x => x.id !== a.id); selectedAnnoId = null; rebuildAnnotationsDOM(); });
+        el.appendChild(del);
+
+        const rsz = document.createElement('div'); rsz.className = 'anno-resize'; el.appendChild(rsz);
+
+        let dragging = false, resizing = false, sx = 0, sy = 0, ox = 0, oy = 0, ow = 0;
+        el.addEventListener('pointerdown', e => {
+          if (e.target === del) return;
+          selectedAnnoId = a.id; updateSelectedBar();
+          document.querySelectorAll('.anno-item').forEach(x => x.classList.remove('selected'));
+          el.classList.add('selected');
+          sx = e.clientX; sy = e.clientY; ox = a.xPct; oy = a.yPct; ow = a.wPct;
+          if (e.target === rsz) resizing = true; else dragging = true;
+          el.setPointerCapture(e.pointerId);
+        });
+        el.addEventListener('pointermove', e => {
+          if (!dragging && !resizing) return;
+          const r = box.getBoundingClientRect();
+          if (dragging) {
+            a.xPct = Math.max(0, Math.min(0.92, ox + (e.clientX - sx) / r.width));
+            a.yPct = Math.max(0, Math.min(0.92, oy + (e.clientY - sy) / r.height));
+            el.style.left = (a.xPct * 100) + '%'; el.style.top = (a.yPct * 100) + '%';
+          } else {
+            a.wPct = Math.max(0.08, Math.min(0.9, ow + (e.clientX - sx) / r.width));
+            el.style.width = (a.wPct * 100) + '%';
+            if (a.type === 'text' && el.firstChild) el.firstChild.style.fontSize = Math.max(12, Math.round(r.width * a.wPct * (a.scaleFactor || 0.28))) + 'px';
+          }
+        });
+        el.addEventListener('pointerup', () => { dragging = false; resizing = false; });
+        box.appendChild(el);
+      });
+      updateSelectedBar();
+    }
+
+    containerEl.addEventListener('click', e => {
+      if (e.target === containerEl || e.target.classList.contains('pdf-pages-inner') || e.target.tagName === 'CANVAS') {
+        selectedAnnoId = null; rebuildAnnotationsDOM();
+      }
+    });
+
+    $('btnDeleteSelectedItem').addEventListener('click', () => {
+      if (!selectedAnnoId) return;
+      pushUndo(); annotations = annotations.filter(x => x.id !== selectedAnnoId); selectedAnnoId = null; rebuildAnnotationsDOM();
+    });
+
+    $('btnEditSelectedItem').addEventListener('click', () => {
+      const item = annotations.find(x => x.id === selectedAnnoId); if (!item) return;
+      editingAnnoId = item.id;
+      editMainColor = item.color || '#0F172A';
+      editBgColor = item.bg || '#FFFFFF';
+      const isText = item.type === 'text';
+      $('editTextWrap').style.display = isText ? 'block' : 'none';
+      $('editItemTitle').textContent = item.type === 'signature' ? 'Edit Warna Tanda Tangan' : isText ? 'Edit Teks & Warna' : 'Edit Warna Bentuk';
+      if (isText) { $('editItemTextBox').value = item.text; $('editToggleBg').checked = Boolean(item.bg); }
+      openSheet('sheetEditItem');
+    });
+
+    document.querySelectorAll('#editMainColors .color-dot').forEach(b => b.addEventListener('click', () => { editMainColor = b.dataset.color; syncGroupDots('editMainColors', editMainColor); }));
+    document.querySelectorAll('#editBgColors .color-dot').forEach(b => b.addEventListener('click', () => { editBgColor = b.dataset.color; $('editToggleBg').checked = true; syncGroupDots('editBgColors', editBgColor); }));
+
+    $('btnApplyEditItem').addEventListener('click', async () => {
+      const item = annotations.find(x => x.id === editingAnnoId); if (!item) return;
+      pushUndo();
+      item.color = editMainColor;
+      if (item.type === 'signature') {
+        item.dataUrl = await recolorSignatureDataUrl(item.originalDataUrl || item.dataUrl, editMainColor);
+      } else if (item.type === 'text') {
+        item.text = $('editItemTextBox').value;
+        item.bg = $('editToggleBg').checked ? editBgColor : null;
+      }
+      closeSheet('sheetEditItem'); rebuildAnnotationsDOM(item.id); showToast('Perubahan diterapkan');
+    });
+
+    // Tanda tangan
+    const sigCanvas = $('sigCanvas'), sigCtx = sigCanvas.getContext('2d');
+    let sigColor = '#0F172A', sigSize = 4, sigDraw = false, sigInk = false;
+    function initSigPad() {
+      const r = sigCanvas.parentElement.getBoundingClientRect();
+      sigCanvas.width = Math.max(300, Math.floor(r.width)); sigCanvas.height = Math.max(180, Math.floor(r.height));
+      sigCtx.lineCap = 'round'; sigCtx.lineJoin = 'round'; sigCtx.clearRect(0, 0, sigCanvas.width, sigCanvas.height); sigInk = false;
+    }
+    function sigPos(e) { const r = sigCanvas.getBoundingClientRect(); return { x: (e.clientX - r.left) * (sigCanvas.width / r.width), y: (e.clientY - r.top) * (sigCanvas.height / r.height) }; }
+    sigCanvas.addEventListener('pointerdown', e => { sigDraw = true; sigInk = true; const p = sigPos(e); sigCtx.strokeStyle = sigColor; sigCtx.lineWidth = sigSize; sigCtx.beginPath(); sigCtx.moveTo(p.x, p.y); sigCanvas.setPointerCapture(e.pointerId); });
+    sigCanvas.addEventListener('pointermove', e => { if (!sigDraw) return; const p = sigPos(e); sigCtx.lineTo(p.x, p.y); sigCtx.stroke(); });
+    sigCanvas.addEventListener('pointerup', () => { sigDraw = false; });
+    document.querySelectorAll('#sheetSign .size-btn').forEach(b => b.addEventListener('click', () => { sigSize = Number(b.dataset.size); document.querySelectorAll('#sheetSign .size-btn').forEach(x => x.classList.remove('active')); b.classList.add('active'); }));
+    document.querySelectorAll('#sigColors .color-dot').forEach(b => b.addEventListener('click', () => { sigColor = b.dataset.color; syncGroupDots('sigColors', sigColor); }));
+    $('btnClearSig').addEventListener('click', () => { sigCtx.clearRect(0, 0, sigCanvas.width, sigCanvas.height); sigInk = false; });
+    $('btnConfirmSig').addEventListener('click', () => {
+      if (!sigInk) { showToast('Goreskan tanda tangan dulu'); return; }
+      const url = sigCanvas.toDataURL('image/png');
+      addAnnotation({ type: 'signature', dataUrl: url, originalDataUrl: url, color: sigColor, wPct: 0.34, yPct: 0.65 });
+      closeSheet('sheetSign');
+    });
+
+    // Warna & Eyedropper
+    document.querySelectorAll('#shapeColors .color-dot').forEach(b => b.addEventListener('click', () => { shapeColor = b.dataset.color; syncGroupDots('shapeColors', shapeColor); }));
+    document.querySelectorAll('#textColors .color-dot').forEach(b => b.addEventListener('click', () => { textColor = b.dataset.color; syncGroupDots('textColors', textColor); }));
+    document.querySelectorAll('#bgColors .color-dot').forEach(b => b.addEventListener('click', () => { bgColor = b.dataset.color; $('toggleBgCheck').checked = true; syncGroupDots('bgColors', bgColor); }));
+    function armEyedropper(target, sheetId) { eyedropTarget = target; closeSheet(sheetId); document.querySelectorAll('.eyedrop-btn').forEach(x => x.classList.add('active')); showToast('Ketuk bagian layar PDF untuk menyedot warna'); }
+    $('btnPickShapeEyedropper').addEventListener('click', () => armEyedropper('shape', 'sheetShape'));
+    $('btnEyedropText').addEventListener('click', () => armEyedropper('text', 'sheetText'));
+    $('btnEyedropBg').addEventListener('click', () => armEyedropper('bg', 'sheetText'));
+    $('btnEyedropEditMain').addEventListener('click', () => armEyedropper('editMain', 'sheetEditItem'));
+    $('btnEyedropEditBg').addEventListener('click', () => armEyedropper('editBg', 'sheetEditItem'));
+
+    // Tools
+    function openTextSheet(mode, title, placeholder, defaultBg = false) {
+      textMode = mode; $('sheetTextTitle').textContent = title; $('textInputBox').placeholder = placeholder;
+      $('textInputBox').value = ''; $('toggleBgCheck').checked = defaultBg; openSheet('sheetText');
+    }
+    $('toolText').addEventListener('click', () => openTextSheet('text', 'Tambah Teks', 'Tulis teks Anda di sini...', false));
+    $('toolSign').addEventListener('click', () => { openSheet('sheetSign'); setTimeout(initSigPad, 60); });
+    $('toolShape').addEventListener('click', () => openSheet('sheetShape'));
+    $('toolMore').addEventListener('click', () => openSheet('sheetMore'));
+
+    $('moreText').addEventListener('click', () => { closeSheet('sheetMore'); openTextSheet('text', 'Tambah Teks', 'Tulis teks Anda di sini...', false); });
+    $('moreSign').addEventListener('click', () => { closeSheet('sheetMore'); openSheet('sheetSign'); setTimeout(initSigPad, 60); });
+    $('moreShape').addEventListener('click', () => { closeSheet('sheetMore'); openSheet('sheetShape'); });
+    $('moreDate').addEventListener('click', () => {
+      closeSheet('sheetMore');
+      const d = new Date().toLocaleDateString('id-ID', { day: '2-digit', month: 'long', year: 'numeric' });
+      addAnnotation({ type: 'text', kind: 'date', text: d, color: textColor, bg: $('toggleBgCheck').checked ? bgColor : null, wPct: 0.34, scaleFactor: 0.24 });
+    });
+    $('moreInitial').addEventListener('click', () => { closeSheet('sheetMore'); openTextSheet('initial', 'Inisial / Paraf', 'Contoh: WH', false); });
+    $('moreImage').addEventListener('click', () => { closeSheet('sheetMore'); $('imgFileInput').click(); });
+    $('moreWhiteout').addEventListener('click', () => { closeSheet('sheetMore'); openTextSheet('whiteout', 'Edit Teks (Tutup & Tulis Ulang)', 'Ketik teks pengganti...', true); });
+
+    $('btnConfirmText').addEventListener('click', () => {
+      const val = $('textInputBox').value.trim(); if (!val) { showToast('Teks masih kosong'); return; }
+      addAnnotation({
+        type: 'text', kind: textMode, text: textMode === 'initial' ? val.toUpperCase() : val,
+        bold: textMode === 'initial', color: textColor, bg: $('toggleBgCheck').checked ? bgColor : null,
+        wPct: textMode === 'initial' ? 0.18 : 0.34, scaleFactor: textMode === 'initial' ? 0.55 : 0.28
+      });
+      closeSheet('sheetText');
+    });
+
+    document.querySelectorAll('.shape-card').forEach(btn => btn.addEventListener('click', () => {
+      addAnnotation({ type: 'shape', shapeType: btn.dataset.shape, color: shapeColor, wPct: 0.14 });
+      closeSheet('sheetShape');
+    }));
+
+    $('imgFileInput').addEventListener('change', e => {
+      const f = e.target.files[0]; if (!f) return;
+      const r = new FileReader(); r.onload = () => addAnnotation({ type: 'image', dataUrl: r.result, wPct: 0.26 });
+      r.readAsDataURL(f); e.target.value = '';
+    });
+
+    function hexToPdfRgb(hex) {
+      const clean = (hex || '#0F172A').replace('#', '');
+      const n = parseInt(clean.length === 3 ? clean.split('').map(c => c + c).join('') : clean, 16);
+      return PDFLib.rgb(((n >> 16) & 255) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255);
+    }
+
+    async function buildFinalPdfBytes() {
+      if (!window.PDFLib) throw new Error('PDFLib belum termuat');
+      const pdfDoc = await PDFLib.PDFDocument.load(currentPdfBytes);
+      const pages = pdfDoc.getPages();
+      const font = await pdfDoc.embedFont(PDFLib.StandardFonts.HelveticaBold);
+      for (const a of annotations) {
+        const page = pages[a.page]; if (!page) continue;
+        const { width, height } = page.getSize();
+        const x = a.xPct * width, boxW = a.wPct * width, yTop = a.yPct * height;
+        if (a.type === 'shape') {
+          const png = drawShapeToPngDataUrl(a.shapeType, a.color || '#1E3A8A', 256);
+          const emb = await pdfDoc.embedPng(png);
+          page.drawImage(emb, { x, y: height - yTop - boxW, width: boxW, height: boxW });
+        } else if (a.type === 'image' || a.type === 'signature') {
+          const emb = a.dataUrl.startsWith('data:image/png') ? await pdfDoc.embedPng(a.dataUrl) : await pdfDoc.embedJpg(a.dataUrl);
+          const h = boxW * (emb.height / emb.width);
+          page.drawImage(emb, { x, y: height - yTop - h, width: boxW, height: h });
+        } else {
+          const size = Math.max(10, Math.round(boxW * (a.scaleFactor || 0.28)));
+          const lines = String(a.text || '').split(/\r?\n/);
+          const lineH = size * 1.2;
+          if (a.bg) {
+            page.drawRectangle({
+              x: x - 3, y: height - yTop - (lines.length * lineH) - 4,
+              width: boxW + 6, height: (lines.length * lineH) + 8,
+              color: hexToPdfRgb(a.bg)
+            });
+          }
+          lines.forEach((line, idx) => {
+            page.drawText(line, { x, y: height - yTop - ((idx + 1) * lineH) + 2, size, font, color: hexToPdfRgb(a.color) });
+          });
+        }
+      }
+      return await pdfDoc.save();
+    }
+
+    $('btnSavePdf').addEventListener('click', () => { if (currentPdfBytes) openSheet('sheetSaveMode'); });
+
+    async function executeSave(overwrite) {
+      closeSheet('sheetSaveMode');
+      showToast(overwrite ? 'Menimpa PDF...' : 'Menyimpan PDF baru...');
+      try {
+        const outBytes = await buildFinalPdfBytes();
+        const base = currentFileName.replace(/\.pdf$/i, '');
+        const outName = overwrite ? ensurePdfName(base) : `${base}_WH_Signed.pdf`;
+        currentPdfBytes = outBytes; currentFileName = outName;
+        await savePdfBlob(outName, outBytes);
+        recordMeta(outName, outBytes.byteLength, currentEditCount);
+        const blob = new Blob([outBytes], { type: 'application/pdf' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a'); a.href = url; a.download = outName; a.click(); URL.revokeObjectURL(url);
+        showToast(overwrite ? 'PDF berhasil ditimpa' : 'PDF baru tersimpan');
+      } catch (e) {
+        showToast('Gagal menyimpan PDF');
+      }
+    }
+
+    $('btnSaveOverwrite').addEventListener('click', () => executeSave(true));
+    $('btnSaveAsNew').addEventListener('click', () => executeSave(false));
+
+    $('btnSharePdf').addEventListener('click', async () => {
+      if (!currentPdfBytes) return;
+      try {
+        const outBytes = await buildFinalPdfBytes();
+        const outName = ensurePdfName(currentFileName.replace(/\.pdf$/i, '') + '_WH_Signed');
+        await savePdfBlob(outName, outBytes);
+        recordMeta(outName, outBytes.byteLength, currentEditCount);
+        await sharePdfFiles([{ name: outName, bytes: outBytes }]);
+      } catch (e) {
+        showToast('Gagal menyiapkan file PDF untuk dibagikan');
+      }
+    });
+
+    renderHistory();
+  </script>
+</body>
+</html>
