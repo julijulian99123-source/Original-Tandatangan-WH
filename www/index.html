@@ -1,10 +1,9 @@
-/* === TAMBAHAN 1-10 SCRIPT (FIXED & SAFE) === */
+/* === TAMBAHAN 1-10 SCRIPT (CLEAN, NO VIBRATE, TABLET-SAFE) === */
 (function patchV16Features() {
   const SYNC_CHANNEL = 'wh_superadmin_user_sync_v16';
   const SYNC_STORAGE_KEY = 'wh_superadmin_sync_payload_v16';
   const ADMIN_WA_URL = 'https://wa.me/6285693372733?text=' + encodeURIComponent('Halo Admin');
 
-  // Helper aman agar tidak ReferenceError meski helper '$' belum didefinisikan
   const getEl = (id) => (typeof window.$ === 'function' ? window.$(id) : document.getElementById(id));
   const on = (idOrEl, ev, fn, opts) => {
     const el = typeof idOrEl === 'string' ? getEl(idOrEl) : idOrEl;
@@ -23,17 +22,19 @@
     else console.log('[Toast]', msg);
   };
 
+  function safeExitApp() {
+    try {
+      if (window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.App) {
+        window.Capacitor.Plugins.App.exitApp();
+        return;
+      }
+    } catch (_) {}
+    window.close();
+  }
+
   let lockedContextFile = null;
   let menuScopeMode = 'new_picker'; // 'active_file' | 'new_picker'
   let popupTargetFile = null;
-
-  function vibe(pattern) {
-    try {
-      if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') {
-        navigator.vibrate(pattern);
-      }
-    } catch (_) {}
-  }
 
   function injectPatchStyles() {
     if (getEl('patchV16Style')) return;
@@ -43,11 +44,18 @@
       button, .doc-card, .tool-card, .user-card, .save-option-card, .nav-item {
         position: relative;
         overflow: hidden;
+        touch-action: manipulation;
+        -webkit-tap-highlight-color: transparent;
         transition: transform 150ms ease, filter 150ms ease, background-color 150ms ease, opacity 150ms ease;
       }
       button:active, .doc-card:active, .tool-card:active, .user-card:active, .save-option-card:active, .nav-item:active {
         transform: scale(0.97);
         filter: brightness(0.94);
+      }
+      .sheet-panel, .modal-card {
+        max-height: 85vh;
+        overflow-y: auto;
+        -webkit-overflow-scrolling: touch;
       }
       .ripple-wave {
         position: absolute;
@@ -93,7 +101,7 @@
   function init() {
     injectPatchStyles();
 
-    // TAMBAHAN 8 & 9: Efek klik ripple + getar halus
+    // TAMBAHAN 8: Efek klik ripple (tanpa getar)
     document.addEventListener('pointerdown', (e) => {
       const target = e.target.closest('button, .doc-card, .tool-card, .user-card, .save-option-card, .nav-item');
       if (!target) return;
@@ -107,12 +115,6 @@
       wave.style.top = (e.clientY - rect.top - size / 2) + 'px';
       target.appendChild(wave);
       setTimeout(() => wave.remove(), 460);
-
-      if (target.id === 'btnExitSave' || target.id === 'btnExitNoSave' || target.id === 'btnExitCancel') {
-        vibe(50);
-      } else if (target.id !== 'btnLogin') {
-        vibe(25);
-      }
     }, { passive: true });
 
     // TAMBAHAN 6: Ubah label "Info Aplikasi (ItsRe)" -> "Tentang Aplikasi"
@@ -265,21 +267,17 @@
       if (typeof origHandleTool18 === 'function') return origHandleTool18(tid);
     };
 
-    // TAMBAHAN 9: Login shake & vibrate
+    // Login shake animation saat salah (tanpa getar)
     on('btnLogin', 'click', () => {
       setTimeout(() => {
         const errEl = getEl('loginError');
-        const loggedKey = typeof window.KEY_LOGGED_IN !== 'undefined' ? window.KEY_LOGGED_IN : 'logged_in';
         if (errEl && errEl.classList.contains('show')) {
-          vibe(200);
           const card = document.querySelector('.login-card');
           if (card) {
             card.classList.remove('shake');
             void card.offsetWidth;
             card.classList.add('shake');
           }
-        } else if (localStorage.getItem(loggedKey) === 'true') {
-          vibe([50, 50, 50]);
         }
       }, 30);
     });
@@ -389,7 +387,7 @@
       safeCall('openSheet', 'sheetMore');
     });
 
-    // TAMBAHAN 3: Tombol Kembali HP (3 tombol di Tab Tanda Tangan)
+    // TAMBAHAN 3: Tombol Kembali (3 tombol di Tab Tanda Tangan, tanpa getar)
     try {
       history.pushState({ whGuard: 1 }, '');
     } catch (_) {}
@@ -413,7 +411,6 @@
         safeCall('showTab', 'tabSign');
         return;
       }
-      vibe(100);
       const msgEl = getEl('exitConfirmMsg');
       if (msgEl) {
         msgEl.textContent = `PDF yang sedang dibuka: ${window.currentFileName || '-'}. Mau disimpan dulu?`;
@@ -430,7 +427,7 @@
     on('btnExitNoSave', 'click', () => {
       const modal = getEl('modalExitConfirm');
       if (modal) modal.classList.remove('open');
-      window.close();
+      safeExitApp();
     });
 
     on('btnExitSave', 'click', async () => {
@@ -439,7 +436,7 @@
       }
       const modal = getEl('modalExitConfirm');
       if (modal) modal.classList.remove('open');
-      window.close();
+      safeExitApp();
     });
 
     // TAMBAHAN 10: Sync setting user otomatis saat buka aplikasi & realtime
