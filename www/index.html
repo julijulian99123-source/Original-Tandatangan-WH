@@ -357,6 +357,75 @@
     }
     .doc-action-btn.primary { background: #1D4ED8; color: #FFFFFF; border-color: #1D4ED8; }
     .doc-action-btn.danger { background: #FEF2F2; color: #DC2626; border-color: #FECACA; }
+
+    /* ================= POPUP BACK EDIT TANDA TANGAN ================= */
+    #backConfirmModal.modal-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 9999;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      background: rgba(15, 23, 42, 0.45);
+      padding: 16px;
+    }
+    #backConfirmModal .modal-card {
+      width: 100%;
+      max-width: 360px;
+      background: #ffffff;
+      color: #0f172a;
+      border: 1px solid #dbeafe;
+      border-radius: 14px;
+      padding: 20px;
+      box-shadow: 0 14px 34px rgba(30, 64, 175, 0.18);
+      text-align: center;
+    }
+    #backConfirmModal .modal-title {
+      margin: 0 0 8px;
+      font-size: 18px;
+      font-weight: 800;
+      color: #1e3a8a;
+    }
+    #backConfirmModal .modal-body {
+      margin: 0 0 18px;
+      font-size: 14px;
+      color: #334155;
+      line-height: 1.45;
+    }
+    #backConfirmModal .modal-actions {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    #backConfirmModal .btn-save {
+      width: 100%;
+      height: 48px;
+      border-radius: 12px;
+      background: #eff6ff;
+      color: #1d4ed8;
+      border: 1.5px solid #93c5fd;
+      font-size: 14.5px;
+      font-weight: 800;
+    }
+    #backConfirmModal .btn-primary {
+      width: 100%;
+      height: 48px;
+      border-radius: 12px;
+      background: #1d4ed8;
+      color: #ffffff;
+      font-size: 14.5px;
+      font-weight: 800;
+    }
+    #backConfirmModal .btn-secondary {
+      width: 100%;
+      height: 46px;
+      border-radius: 12px;
+      background: #f8fafc;
+      color: #334155;
+      border: 1.5px solid #cbd5e1;
+      font-size: 14.5px;
+      font-weight: 700;
+    }
   </style>
 </head>
 <body>
@@ -2195,6 +2264,479 @@
     } else {
       showScreen('screenLogin');
     }
+
+    /* ===== POPUP KONFIRMASI TOMBOL BACK MENU EDIT TANDA TANGAN ===== */
+    (function () {
+      const BACK_GUARD_STATE = { sigEditGuard: true };
+      let isSignatureDirty = false;
+      let isInSignatureEditScreen = false;
+
+      function getBackModal() {
+        return document.getElementById('backConfirmModal');
+      }
+      function openBackConfirmModal() {
+        const modal = getBackModal();
+        if (modal) modal.style.display = 'flex';
+      }
+      function closeBackConfirmModal() {
+        const modal = getBackModal();
+        if (modal) modal.style.display = 'none';
+      }
+      function pushBackGuardState() {
+        try {
+          window.history.pushState(BACK_GUARD_STATE, '', window.location.href);
+        } catch (_) {}
+      }
+
+      window.enterSignatureEditGuard = function () {
+        isInSignatureEditScreen = true;
+        isSignatureDirty = false;
+        pushBackGuardState();
+      };
+      window.exitSignatureEditGuard = function () {
+        isInSignatureEditScreen = false;
+        isSignatureDirty = false;
+        closeBackConfirmModal();
+      };
+      window.markSignatureDirty = function () {
+        if (isInSignatureEditScreen) isSignatureDirty = true;
+      };
+      window.resetSignatureDirty = function () {
+        isSignatureDirty = false;
+      };
+
+      function goBackToSignTab() {
+        isInSignatureEditScreen = false;
+        isSignatureDirty = false;
+        closeBackConfirmModal();
+        showScreen('screenApp');
+        showTab('tabSign');
+      }
+
+      const _origLoadPdfIntoEditor = loadPdfIntoEditor;
+      loadPdfIntoEditor = async function (bytes, name) {
+        const res = await _origLoadPdfIntoEditor(bytes, name);
+        window.enterSignatureEditGuard();
+        return res;
+      };
+
+      const _origAddAnnotation = addAnnotation;
+      addAnnotation = function (obj) {
+        const res = _origAddAnnotation(obj);
+        window.markSignatureDirty();
+        return res;
+      };
+
+      const _origExecuteSave = executeSave;
+      executeSave = async function (overwrite) {
+        const res = await _origExecuteSave(overwrite);
+        window.resetSignatureDirty();
+        return res;
+      };
+
+      const btnBackListEl = document.getElementById('btnBackList');
+      if (btnBackListEl) {
+        btnBackListEl.onclick = function () {
+          if (isInSignatureEditScreen && isSignatureDirty) {
+            openBackConfirmModal();
+            return;
+          }
+          window.exitSignatureEditGuard();
+          showScreen('screenApp');
+          showTab('tabEditor');
+        };
+      }
+
+      const _origHandleHardwareBack = handleHardwareBack;
+      handleHardwareBack = function () {
+        const modal = getBackModal();
+        if (modal && modal.style.display === 'flex') {
+          closeBackConfirmModal();
+          pushBackGuardState();
+          return;
+        }
+        const openModal = document.querySelector('.modal-backdrop.open, .sheet-backdrop.open');
+        if (openModal) {
+          openModal.classList.remove('open');
+          return;
+        }
+        if (document.getElementById('screenEditor').classList.contains('active') && isSignatureDirty) {
+          openBackConfirmModal();
+          pushBackGuardState();
+          return;
+        }
+        if (isInSignatureEditScreen) {
+          window.exitSignatureEditGuard();
+        }
+        _origHandleHardwareBack();
+      };
+
+      const btnSaveOnly = document.getElementById('btnBackSaveOnly');
+      if (btnSaveOnly) {
+        btnSaveOnly.addEventListener('click', async function () {
+          closeBackConfirmModal();
+          if (currentPdfBytes) await executeSave(false);
+          window.resetSignatureDirty();
+          pushBackGuardState();
+        });
+      }
+
+      const btnSaveAndExit = document.getElementById('btnBackSaveAndExit');
+      if (btnSaveAndExit) {
+        btnSaveAndExit.addEventListener('click', async function () {
+          closeBackConfirmModal();
+          if (currentPdfBytes) await executeSave(false);
+          goBackToSignTab();
+        });
+      }
+
+      const btnCancel = document.getElementById('btnBackCancel');
+      if (btnCancel) {
+        btnCancel.addEventListener('click', function () {
+          closeBackConfirmModal();
+          pushBackGuardState();
+        });
+      }
+
+      window.removeEventListener('popstate', _origHandleHardwareBack);
+      window.addEventListener('popstate', handleHardwareBack);
+      if (window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.App) {
+        try {
+          window.Capacitor.Plugins.App.removeAllListeners('backButton');
+        } catch (_) {}
+        window.Capacitor.Plugins.App.addListener('backButton', handleHardwareBack);
+      }
+    })();
+  </script>
+
+  <!-- Popup Konfirmasi Tombol Back Menu Edit Tanda Tangan -->
+  <div id="backConfirmModal" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="backConfirmTitle" style="display: none;">
+    <div class="modal-card modal-box popup-card">
+      <h3 id="backConfirmTitle" class="modal-title">Simpan perubahan?</h3>
+      <p class="modal-body">Kamu sudah mengedit tanda tangan. Mau disimpan dulu?</p>
+      <div class="modal-actions">
+        <button type="button" id="btnBackSaveOnly" class="btn-save">Simpan</button>
+        <button type="button" id="btnBackSaveAndExit" class="btn-primary">Simpan dan Keluar</button>
+        <button type="button" id="btnBackCancel" class="btn-secondary">Batal</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- // PATCH BARU -->
+  <style>
+    #toolsGrid18 .tool-card-ico,
+    #sheetToolsGrid18 .tool-card-ico {
+      width: 54px;
+      height: 54px;
+      border-radius: 16px;
+      box-shadow: 0 6px 14px rgba(15, 23, 42, 0.08);
+      color: #FFFFFF;
+    }
+    #toolsGrid18 .tool-card-ico svg,
+    #sheetToolsGrid18 .tool-card-ico svg {
+      width: 32px;
+      height: 32px;
+      display: block;
+    }
+    #toolsGrid18 .tool-card-title,
+    #sheetToolsGrid18 .tool-card-title {
+      font-size: 12.5px;
+      font-weight: 700;
+      color: #1E293B;
+      line-height: 1.25;
+      margin-top: 2px;
+    }
+    #toolsGrid18 .tool-card-sub,
+    #sheetToolsGrid18 .tool-card-sub {
+      display: none;
+    }
+    #userFeatureToggles .wh-menu-svg {
+      width: 18px;
+      height: 18px;
+      vertical-align: -3px;
+      margin-right: 6px;
+      color: #1D4ED8;
+    }
+  </style>
+  <script>
+    // PATCH BARU
+    (function () {
+      const svgWrap = body =>
+        `<svg class="wh-menu-svg" viewBox="0 0 36 36" fill="none" stroke="currentColor" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round">${body}</svg>`;
+
+      const PATCH_TOOLS_18 = [
+        // Baris 1: 1. PDF ke Word, 2. Gambar ke PDF, 3. HTML ke PDF
+        {
+          id: 'pdf_to_docx',
+          title: 'PDF ke Word',
+          sub: 'Konversi PDF ke Word',
+          bg: 'linear-gradient(135deg, #D8ECFF 0%, #8BB6F8 100%)',
+          fg: '#FFFFFF',
+          ico: svgWrap(`
+            <path d="M7 6.5h6.5L17 10v8.5a1.5 1.5 0 0 1-1.5 1.5H7A1.5 1.5 0 0 1 5.5 18.5V8A1.5 1.5 0 0 1 7 6.5Z"/>
+            <path d="M13.5 6.5V10H17"/>
+            <text x="11.2" y="16" text-anchor="middle" fill="currentColor" stroke="none" font-size="4.6" font-weight="600" font-family="sans-serif">PDF</text>
+            <path d="M20.5 10h5m0 0-2-2m2 2-2 2"/>
+            <path d="M10.5 24h5m0 0-2-2m2 2-2 2"/>
+            <path d="M20.5 16.5H27l3.5 3.5v8.5a1.5 1.5 0 0 1-1.5 1.5h-8.5a1.5 1.5 0 0 1-1.5-1.5V18a1.5 1.5 0 0 1 1.5-1.5Z"/>
+            <path d="M27 16.5V20h3.5"/>
+            <text x="24.5" y="24.3" text-anchor="middle" fill="currentColor" stroke="none" font-size="5" font-weight="600" font-family="sans-serif">W</text>
+            <path d="M21.8 27h5.8"/>
+          `)
+        },
+        {
+          id: 'img_to_pdf',
+          title: 'Gambar ke PDF',
+          sub: 'Konversi Gambar ke PDF',
+          bg: 'linear-gradient(135deg, #FFD8CE 0%, #F48374 100%)',
+          fg: '#FFFFFF',
+          ico: svgWrap(`
+            <rect x="6" y="6.5" width="15" height="12.5" rx="2"/>
+            <circle cx="10.2" cy="10.5" r="1.4"/>
+            <path d="M6.8 17.5l4.2-4.2 3 3 2.5-2.5 3.8 3.7"/>
+            <path d="M12.5 29v-6m0 0-2.2 2.2M12.5 23l2.2 2.2"/>
+            <path d="M19.5 17.5h6.5l3.5 3.5v7.5a1.5 1.5 0 0 1-1.5 1.5h-8.5a1.5 1.5 0 0 1-1.5-1.5V19a1.5 1.5 0 0 1 1.5-1.5Z"/>
+            <path d="M26 17.5V21h3.5"/>
+            <text x="23.8" y="26.5" text-anchor="middle" fill="currentColor" stroke="none" font-size="4.6" font-weight="600" font-family="sans-serif">PDF</text>
+          `)
+        },
+        {
+          id: 'html_to_pdf',
+          title: 'HTML ke PDF',
+          sub: 'Konversi HTML ke PDF',
+          bg: 'linear-gradient(135deg, #DFCBFF 0%, #A37DF2 100%)',
+          fg: '#FFFFFF',
+          ico: svgWrap(`
+            <rect x="6.5" y="6.5" width="16.5" height="12.5" rx="2"/>
+            <path d="M6.5 10.2h16.5"/>
+            <circle cx="9" cy="8.4" r="0.6" fill="currentColor" stroke="none"/>
+            <circle cx="11.2" cy="8.4" r="0.6" fill="currentColor" stroke="none"/>
+            <circle cx="13.4" cy="8.4" r="0.6" fill="currentColor" stroke="none"/>
+            <path d="M11.8 13l-1.8 1.6 1.8 1.6M17.7 13l1.8 1.6-1.8 1.6M15.6 12.6l-1.7 4"/>
+            <path d="M13 22.5v6m0 0-2.2-2.2M13 28.5l2.2-2.2"/>
+            <path d="M19.5 18h6.5l3.5 3.5v7a1.5 1.5 0 0 1-1.5 1.5h-8.5a1.5 1.5 0 0 1-1.5-1.5v-9a1.5 1.5 0 0 1 1.5-1.5Z"/>
+            <path d="M26 18v3.5h3.5"/>
+            <text x="23.8" y="26.8" text-anchor="middle" fill="currentColor" stroke="none" font-size="4.6" font-weight="600" font-family="sans-serif">PDF</text>
+          `)
+        },
+
+        // Baris 2: 4. Edit Teks, 5. Gambar & Tandai, 6. Isi & Tanda Tangan
+        {
+          id: 'text_editor',
+          title: 'Edit Teks',
+          sub: 'Edit teks PDF',
+          bg: 'linear-gradient(135deg, #B8F2E2 0%, #64D2B8 100%)',
+          fg: '#FFFFFF',
+          ico: svgWrap(`
+            <path d="M24 23.5v3.5a2 2 0 0 1-2 2H10a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v4"/>
+            <path d="M12 12.5h8M12 16.5h6.5M12 20.5h4.5"/>
+            <path d="M26.8 13.8l2.4 2.4-8.2 8.2-3.2.8.8-3.2 8.2-8.2Z"/>
+          `)
+        },
+        {
+          id: 'draw_mark',
+          title: 'Gambar & Tandai',
+          sub: 'Coret dan tandai PDF',
+          bg: 'linear-gradient(135deg, #FBBCD4 0%, #E7698E 100%)',
+          fg: '#FFFFFF',
+          ico: svgWrap(`
+            <path d="M20 12H9.5a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h15a2 2 0 0 0 2-2v-7.5"/>
+            <circle cx="12" cy="17" r="1.7"/>
+            <path d="M8 26.5l5-5 3.5 3.5 4.2-4.2 5.3 5.7"/>
+            <path d="M26.5 8.2l2.3 2.3-8.5 8.5-3 .7.7-3 8.5-8.5Z"/>
+          `)
+        },
+        {
+          id: 'fill_sign',
+          title: 'Isi & Tanda Tangan',
+          sub: 'Isi formulir & tanda tangan',
+          bg: 'linear-gradient(135deg, #FFD3B4 0%, #F59365 100%)',
+          fg: '#FFFFFF',
+          ico: svgWrap(`
+            <path d="M24 22.5V27a2 2 0 0 1-2 2H10a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2h10l4 4v2"/>
+            <path d="M20 7v4h4"/>
+            <path d="M11.5 13h7M11.5 16.5h6M11.5 20h4.5"/>
+            <path d="M11.5 25c1.5-2.2 2.5 1 4-.8 1-1.2 1.8.8 3.2.3"/>
+            <path d="M27.2 14.5l2.3 2.3-7.8 7.8-3 .7.7-3 7.8-7.8Z"/>
+          `)
+        },
+
+        // Baris 3: 7. Alat Gambar, 8. Ubah Ukuran, 9. Kompres Gambar
+        {
+          id: 'image_tools',
+          title: 'Alat Gambar',
+          sub: 'Tambah & edit gambar',
+          bg: 'linear-gradient(135deg, #C7BAFF 0%, #8E7DF5 100%)',
+          fg: '#FFFFFF',
+          ico: svgWrap(`
+            <path d="M7 27l5.8-7.2 4.2 5.2 3.8-4.2L26.5 27H7Z"/>
+            <path d="M12.5 10.5l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8.8-2Z"/>
+            <path d="M25.8 9.2l2.5 2.5-8.5 8.5-3.2.7.7-3.2 8.5-8.5Z"/>
+          `)
+        },
+        {
+          id: 'resize_img',
+          title: 'Ubah Ukuran',
+          sub: 'Ubah ukuran gambar',
+          bg: 'linear-gradient(135deg, #74DFC1 0%, #24B894 100%)',
+          fg: '#FFFFFF',
+          ico: svgWrap(`
+            <rect x="7" y="8" width="22" height="20" rx="2.5"/>
+            <path d="M9.5 24.5l5.5-6 4 4 3.5-3.5 4 5.5"/>
+            <path d="M10.5 14v-3h3M10.5 11l3 3"/>
+            <path d="M25.5 14v-3h-3M25.5 11l-3 3"/>
+            <path d="M10.5 22v3h3M10.5 25l3-3"/>
+          `)
+        },
+        {
+          id: 'compress_img',
+          title: 'Kompres Gambar',
+          sub: 'Perkecil ukuran gambar',
+          bg: 'linear-gradient(135deg, #8ED8FA 0%, #3FC0EB 100%)',
+          fg: '#FFFFFF',
+          ico: svgWrap(`
+            <path d="M13 9H9a2 2 0 0 0-2 2v11.5a2 2 0 0 0 2 2h18a2 2 0 0 0 2-2V11a2 2 0 0 0-2-2h-4"/>
+            <path d="M18 7v7.5m0 0-2.5-2.5M18 14.5l2.5-2.5"/>
+            <path d="M8 22.5l5.5-5.5 3.8 3.8 3.2-3.2 5.5 4.9"/>
+            <path d="M11 27.5h14M14 30h8"/>
+          `)
+        },
+
+        // Baris 4: 10. Kompres PDF, 11. Gabung PDF, 12. Pisah PDF
+        {
+          id: 'compress_pdf',
+          title: 'Kompres PDF',
+          sub: 'Perkecil ukuran file PDF',
+          bg: 'linear-gradient(135deg, #FFA5A5 0%, #EE6D6D 100%)',
+          fg: '#FFFFFF',
+          ico: svgWrap(`
+            <path d="M22.5 29H10.5a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2H21l4.5 4.5V19"/>
+            <path d="M21 7v4.5h4.5"/>
+            <text x="16.5" y="17.8" text-anchor="middle" fill="currentColor" stroke="none" font-size="5.6" font-weight="600" font-family="sans-serif">PDF</text>
+            <path d="M11.8 21.5h7M11.8 24.5h5.2"/>
+            <path d="M25.5 21.5v7m0 0-2.3-2.3m2.3 2.3 2.3-2.3"/>
+          `)
+        },
+        {
+          id: 'merge_pdf',
+          title: 'Gabung PDF',
+          sub: 'Gabungkan beberapa PDF',
+          bg: 'linear-gradient(135deg, #88B5FA 0%, #5B66D8 100%)',
+          fg: '#FFFFFF',
+          ico: svgWrap(`
+            <path d="M14.5 7.5h8.5L27 11.5v11a1.5 1.5 0 0 1-1.5 1.5"/>
+            <path d="M11.5 10.5H20l4 4v11a1.5 1.5 0 0 1-1.5 1.5"/>
+            <path d="M9.5 13.5H17l3.5 3.5v10a1.5 1.5 0 0 1-1.5 1.5H9.5A1.5 1.5 0 0 1 8 27V15a1.5 1.5 0 0 1 1.5-1.5Z"/>
+            <path d="M17 13.5V17h3.5"/>
+            <path d="M14.2 21v4.4M12 23.2h4.4"/>
+          `)
+        },
+        {
+          id: 'split_pdf',
+          title: 'Pisah PDF',
+          sub: 'Pisahkan halaman PDF',
+          bg: 'linear-gradient(135deg, #98E3AA 0%, #58C885 100%)',
+          fg: '#FFFFFF',
+          ico: svgWrap(`
+            <rect x="7.5" y="7.5" width="21" height="21" rx="2.5"/>
+            <path d="M18 7.5v21M7.5 18h21"/>
+            <text x="12.8" y="14.6" text-anchor="middle" fill="currentColor" stroke="none" font-size="4.4" font-weight="600" font-family="sans-serif">PDF</text>
+          `)
+        },
+
+        // Baris 5: 13. Potong, 14. Ambil Halaman, 15. Buka Kunci PDF
+        {
+          id: 'crop_pdf',
+          title: 'Potong',
+          sub: 'Potong margin PDF',
+          bg: 'linear-gradient(135deg, #FFCB8C 0%, #F79468 100%)',
+          fg: '#FFFFFF',
+          ico: svgWrap(`
+            <path d="M11.5 7.5v16a1.5 1.5 0 0 0 1.5 1.5h15.5"/>
+            <path d="M7.5 11.5h16a1.5 1.5 0 0 1 1.5 1.5v15.5"/>
+            <rect x="14.5" y="14.5" width="7.5" height="7.5" stroke-dasharray="2 2"/>
+          `)
+        },
+        {
+          id: 'extract_pages',
+          title: 'Ambil Halaman',
+          sub: 'Ekstrak halaman PDF',
+          bg: 'linear-gradient(135deg, #D8A9F5 0%, #B379DF 100%)',
+          fg: '#FFFFFF',
+          ico: svgWrap(`
+            <path d="M14 8h8.5L26.5 12v13a1.5 1.5 0 0 1-1.5 1.5h-1.5"/>
+            <path d="M11 11.5h8.5L23.5 15.5v11.5a1.5 1.5 0 0 1-1.5 1.5H11a1.5 1.5 0 0 1-1.5-1.5V13A1.5 1.5 0 0 1 11 11.5Z"/>
+            <path d="M19.5 11.5v4h4"/>
+            <path d="M16.5 19.5v5M14 22h5"/>
+          `)
+        },
+        {
+          id: 'unlock_pdf',
+          title: 'Buka Kunci PDF',
+          sub: 'Hapus password PDF',
+          bg: 'linear-gradient(135deg, #F691A9 0%, #E04B6E 100%)',
+          fg: '#FFFFFF',
+          ico: svgWrap(`
+            <path d="M18.5 28H10.5a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2H20l4.5 4.5v4"/>
+            <path d="M20 7v4.5h4.5"/>
+            <text x="16" y="17.8" text-anchor="middle" fill="currentColor" stroke="none" font-size="5.6" font-weight="600" font-family="sans-serif">PDF</text>
+            <rect x="20.5" y="21.5" width="8.5" height="6.8" rx="1.5"/>
+            <path d="M22.5 21.5v-2.2a2.3 2.3 0 0 1 4.5-.6"/>
+            <circle cx="24.75" cy="24.9" r="0.8" fill="currentColor" stroke="none"/>
+          `)
+        },
+
+        // Baris 6: 16. Hapus Halaman PDF, 17. Kelola Halaman, 18. File Terbaru
+        {
+          id: 'delete_pages',
+          title: 'Hapus Halaman PDF',
+          sub: 'Hapus halaman tertentu',
+          bg: 'linear-gradient(135deg, #FF8E88 0%, #E54D4D 100%)',
+          fg: '#FFFFFF',
+          ico: svgWrap(`
+            <path d="M18.5 28H10.5a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2H20l4.5 4.5V16"/>
+            <path d="M20 7v4.5h4.5"/>
+            <path d="M11.8 14.5h7.5M11.8 18.2h6M11.8 22h4.5"/>
+            <path d="M20 19.5h8.5M22.2 19.5v-1.4h4.1v1.4"/>
+            <path d="M21 19.5l.7 8.2a1 1 0 0 0 1 .9h3.1a1 1 0 0 0 1-.9l.7-8.2"/>
+            <path d="M23.3 22.8l2 2m0-2-2 2"/>
+          `)
+        },
+        {
+          id: 'page_manager',
+          title: 'Kelola Halaman',
+          sub: 'Atur urutan & rotasi halaman',
+          bg: 'linear-gradient(135deg, #6CE0D2 0%, #2CBAB0 100%)',
+          fg: '#FFFFFF',
+          ico: svgWrap(`
+            <path d="M10.5 7.5h10.5L26 12v14.5a2 2 0 0 1-2 2H10.5a2 2 0 0 1-2-2v-17a2 2 0 0 1 2-2Z"/>
+            <path d="M21 7.5V12h5"/>
+            <path d="M11.8 12.5h6M11.8 15.5h5"/>
+            <rect x="11.8" y="19" width="5.5" height="5.5" rx="1"/>
+            <path d="M21.8 17.5v7.2m0-7.2-1.8 1.8m1.8-1.8 1.8 1.8m-1.8 5.4-1.8-1.8m1.8 1.8 1.8-1.8"/>
+          `)
+        },
+        {
+          id: 'recent_files',
+          title: 'File Terbaru',
+          sub: 'Lihat riwayat PDF terbaru',
+          bg: 'linear-gradient(135deg, #9BB1EC 0%, #6873C2 100%)',
+          fg: '#FFFFFF',
+          ico: svgWrap(`
+            <path d="M24.5 25.5H27a2 2 0 0 0 2-2v-9.5a2 2 0 0 0-2-2h-9l-2.2-2.5H9a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h2.5"/>
+            <circle cx="18" cy="23.5" r="5.2"/>
+            <path d="M18 21v2.6l1.8 1.2"/>
+          `)
+        }
+      ];
+
+      if (Array.isArray(TOOLS_18)) {
+        TOOLS_18.splice(0, TOOLS_18.length, ...PATCH_TOOLS_18);
+      }
+      if (typeof renderMoreTab === 'function') {
+        renderMoreTab();
+      }
+    })();
   </script>
 </body>
 </html>
