@@ -2736,6 +2736,81 @@
       if (typeof renderMoreTab === 'function') {
         renderMoreTab();
       }
+// PATCH BARU: Default fitur aktif khusus user milko (9 aktif, 9 nonaktif)
+      const MILKO_PRESET_KEY = 'wh_milko_preset_v1';
+      const MILKO_FEATURES = {
+        pdf_to_docx: true,    // 1. PDF ke Word (ON)
+        img_to_pdf: true,     // 2. Gambar ke PDF (ON)
+        html_to_pdf: false,   // 3. HTML ke PDF (OFF)
+        text_editor: false,   // 4. Edit Teks (OFF)
+        draw_mark: true,      // 5. Gambar & Tandai (ON)
+        fill_sign: true,      // 6. Isi & Tanda Tangan (ON)
+        image_tools: true,    // 7. Alat Gambar (ON)
+        resize_img: false,    // 8. Ubah Ukuran (OFF)
+        compress_img: false,  // 9. Kompres Gambar (OFF)
+        compress_pdf: false,  // 10. Kompres PDF (OFF)
+        merge_pdf: true,      // 11. Gabung PDF (ON)
+        split_pdf: true,      // 12. Pisah PDF (ON)
+        crop_pdf: false,      // 13. Potong (OFF)
+        extract_pages: true,  // 14. Ambil Halaman (ON)
+        unlock_pdf: false,    // 15. Buka Kunci PDF (OFF)
+        delete_pages: false,  // 16. Hapus Halaman PDF (OFF)
+        page_manager: false,  // 17. Kelola Halaman (OFF)
+        recent_files: true    // 18. File Terbaru (ON)
+      };
+
+      if (localStorage.getItem(MILKO_PRESET_KEY) !== 'done') {
+        const users = getUsers();
+        const milkoUser = users.find(u => u.username === 'milko');
+        if (milkoUser) {
+          milkoUser.features = { ...MILKO_FEATURES };
+          saveUsers(users);
+        }
+        localStorage.setItem(MILKO_PRESET_KEY, 'done');
+        if (typeof renderMoreTab === 'function') renderMoreTab();
+      }
+      // PATCH BARU: Akun default milko_spv (16 aktif, 2 nonaktif)
+      const MILKO_SPV_PRESET_KEY = 'wh_milko_spv_preset_v1';
+      const MILKO_SPV_FEATURES = {
+        pdf_to_docx: true,    // 1. PDF ke Word (ON)
+        img_to_pdf: true,     // 2. Gambar ke PDF (ON)
+        html_to_pdf: true,    // 3. HTML ke PDF (ON)
+        text_editor: true,    // 4. Edit Teks (ON)
+        draw_mark: true,      // 5. Gambar & Tandai (ON)
+        fill_sign: true,      // 6. Isi & Tanda Tangan (ON)
+        image_tools: true,    // 7. Alat Gambar (ON)
+        resize_img: true,     // 8. Ubah Ukuran (ON)
+        compress_img: true,   // 9. Kompres Gambar (ON)
+        compress_pdf: true,   // 10. Kompres PDF (ON)
+        merge_pdf: true,      // 11. Gabung PDF (ON)
+        split_pdf: true,      // 12. Pisah PDF (ON)
+        crop_pdf: false,      // 13. Potong (OFF)
+        extract_pages: true,  // 14. Ambil Halaman (ON)
+        unlock_pdf: true,     // 15. Buka Kunci PDF (ON)
+        delete_pages: false,  // 16. Hapus Halaman PDF (OFF)
+        page_manager: true,   // 17. Kelola Halaman (ON)
+        recent_files: true    // 18. File Terbaru (ON)
+      };
+
+      if (localStorage.getItem(MILKO_SPV_PRESET_KEY) !== 'done') {
+        const users = getUsers();
+        const existingSpv = users.find(u => u.username === 'milko_spv');
+        if (existingSpv) {
+          existingSpv.password = '1234';
+          existingSpv.role = 'User Biasa';
+          existingSpv.features = { ...MILKO_SPV_FEATURES };
+        } else {
+          users.push({
+            username: 'milko_spv',
+            password: '1234',
+            role: 'User Biasa',
+            features: { ...MILKO_SPV_FEATURES }
+          });
+        }
+        saveUsers(users);
+        localStorage.setItem(MILKO_SPV_PRESET_KEY, 'done');
+        if (typeof renderMoreTab === 'function') renderMoreTab();
+      }
     })();
   </script>
 </body>
